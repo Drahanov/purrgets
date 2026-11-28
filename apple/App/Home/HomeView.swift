@@ -243,6 +243,16 @@ struct HomeView: View {
 
     /// A widget tap: open that tracker in the editor.
     private func openLink(_ url: URL) async {
+        // purrgets://template/christmas: straight into making that one (App Store event cards link here).
+        if let templateID = AppLink.templateID(url) {
+            await store.load()
+            guard let template = store.templates.first(where: { $0.id == templateID }) else { return }
+            seenIntro = true
+            sheet = nil
+            guide = nil
+            open(EditorDraft(draft: template.draft), from: CreateMenu.sourceID)
+            return
+        }
         guard let id = AppLink.trackerID(url) else { return }
         await store.load()
         guard let tracker = store.tracker(id: id) else { return }
@@ -328,6 +338,9 @@ struct HomeView: View {
             if let data = CardShare.png(content, size: .small) {
                 try? data.write(to: FileManager.default.temporaryDirectory.appending(path: "share.png"))
             }
+        }
+        if arguments.contains("--render-event") {
+            EventArt.render(store: store, to: FileManager.default.temporaryDirectory)
         }
         if arguments.contains("--settings") {
             #if os(macOS)

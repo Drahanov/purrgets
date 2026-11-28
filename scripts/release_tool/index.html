@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purrgets Release</title>
+<style>
+:root{
+  --bg:#f6f6f3;--card:#fff;--ink:#1b1c1e;--mute:#6c6f76;--line:#e4e4df;--field:#fafaf8;
+  --ok:#1f8a4c;--ok-bg:#e5f3ea;--warn:#9a5c00;--warn-bg:#fcf0d9;--bad:#c0362c;--bad-bg:#fbe6e4;
+  --accent:#d9722a;--accent-ink:#fff;--log:#15171b;--log-ink:#cdd1d8;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121315;--card:#1a1c1f;--ink:#ecedef;--mute:#9a9ea6;--line:#2b2e33;--field:#141518;
+  --ok:#4cc27e;--ok-bg:#163020;--warn:#e9a73d;--warn-bg:#33270f;--bad:#f0675c;--bad-bg:#3a1a17;
+  --accent:#f0a05a;--accent-ink:#0b0d12;--log:#0b0c0e;--log-ink:#c6cad1;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+header h1{font-size:16px;margin:0;font-weight:650}
+.pill{font:12px/1 ui-monospace,Menlo,monospace;padding:5px 8px;border-radius:6px;border:1px solid var(--line);color:var(--mute)}
+.pill.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.spacer{flex:1}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 48px;display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.col{display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.full{grid-column:1/-1}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px;min-height:30px}
+h2 .btn{text-transform:none;letter-spacing:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.two{grid-template-columns:1fr}}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px}
+.box .title{font-weight:650;margin-bottom:6px}
+.kv{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:13px;padding:1px 0}
+.kv b{color:var(--ink);font:500 12.5px ui-monospace,Menlo,monospace}
+.kv.next b{color:var(--accent)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.tab{border:1px solid var(--line);background:none;color:var(--ink);padding:5px 10px;border-radius:7px;cursor:pointer;font:inherit;font-size:13px;display:flex;gap:6px;align-items:center}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.dot.empty{background:var(--warn)}
+.dot.over{background:var(--bad)}
+textarea,input{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit}
+textarea{min-height:160px;resize:vertical;padding:10px 12px}
+input{padding:7px 10px}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+label.check{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:12.5px}
+label.check input{width:auto;margin:0}
+a{color:var(--accent)}
+.meta{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px}
+.meta .over{color:var(--bad);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--mute)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:8px 14px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.danger{background:var(--bad-bg);color:var(--bad);border-color:transparent;font-weight:600}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.checks li:first-child{border-top:0}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:1px}
+.ic.ok,.ic.done{background:var(--ok-bg);color:var(--ok)}
+.ic.warn,.ic.skipped{background:var(--warn-bg);color:var(--warn)}
+.ic.error,.ic.failed{background:var(--bad-bg);color:var(--bad)}
+.ic.pending,.ic.running{border:1px solid var(--line);color:var(--mute)}
+.ic.running{border-color:var(--accent);color:var(--accent)}
+.ic.skipped{background:var(--ok-bg);color:var(--ok)}
+.ct{font-weight:550}
+.cd{color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;font-weight:400}
+.rel{display:flex;flex-direction:column;gap:12px}
+.rel .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rel .top b{font-size:15px}
+.steps{list-style:none;margin:0;padding:0;font-size:13px}
+.steps li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;color:var(--mute)}
+.steps .ic{width:18px;height:18px;font-size:10px;margin:0}
+.steps li.done,.steps li.skipped{color:var(--ink)}
+.steps li.running{color:var(--accent);font-weight:600}
+.steps li.failed{color:var(--bad)}
+.steps .note{color:var(--mute);font-weight:400;font-size:12px;margin-left:4px}
+.hint{font-size:12px;color:var(--mute)}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px}
+pre.log{background:var(--log);color:var(--log-ink);border-radius:10px;padding:12px 14px;margin:0;height:260px;overflow:auto;font:12px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐈‍⬛ Purrgets Release</h1>
+  <span class="pill" id="git">…</span>
+  <span class="pill warn" id="dirty" hidden></span>
+  <span class="spacer"></span>
+  <button class="btn" id="recheck">↻ Re-check</button>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card">
+      <h2>Versions <span class="spacer"></span><button class="btn" id="bumpBuild">Bump build</button><button class="btn" id="bump">Bump version</button></h2>
+      <div class="two">
+        <div class="box"><div class="title">iPhone</div><div id="verIos"></div></div>
+        <div class="box"><div class="title">Mac</div><div id="verMac"></div></div>
+      </div>
+      <div class="hint" style="margin-top:8px">Both apps share one version and build, from apple/project.yml.</div>
+    </section>
+
+    <section class="card">
+      <h2>What's New</h2>
+      <textarea id="notes" placeholder="What changed in this release…"></textarea>
+      <div class="meta"><span id="count"></span><span class="spacer"></span><span id="saved"></span></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Checks <span class="spacer"></span><span id="summary" style="text-transform:none;letter-spacing:0"></span></h2>
+    <ul class="checks" id="checks"><li><span class="cd">Asking App Store Connect…</span></li></ul>
+  </section>
+
+  <section class="card full">
+    <h2>Release <span class="spacer"></span><button class="btn danger" id="stop" hidden>■ Stop</button><button class="btn primary" data-plat="all">Release all</button></h2>
+    <div class="two">
+      <div class="box rel" id="rel-ios">
+        <div class="top"><b>iPhone → App Store Connect</b><button class="btn primary" data-plat="ios">Release iOS</button></div>
+        <ul class="steps"></ul>
+      </div>
+      <div class="box rel" id="rel-mac">
+        <div class="top"><b>Mac → App Store Connect</b><button class="btn primary" data-plat="mac">Release Mac</button></div>
+        <ul class="steps"></ul>
+      </div>
+    </div>
+    <div class="box rel" id="rel-all" hidden style="margin-top:12px">
+      <div class="top"><b>iPhone + Mac</b></div>
+      <ul class="steps"></ul>
+    </div>
+    <div class="hint" style="margin-top:10px">Each ends with the build attached and What's New filled in. You press “Add for Review” in App Store Connect. Tests run once for both.</div>
+  </section>
+
+  <section class="card full">
+    <h2>Log <span class="spacer"></span><button class="btn danger" id="stop2" hidden>■ Stop</button><span id="logPath" style="text-transform:none;letter-spacing:0"></span></h2>
+    <pre class="log" id="log">Nothing running.</pre>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = {ios: "iOS", mac: "Mac", both: "both", all: "all"};
+let S = null, saveTimer = null, polling = false;
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: "POST", body: JSON.stringify(body),
+    headers: {"Content-Type": "application/json", "X-Release-Tool": "1"}
+  };
+  const r = await fetch(path, opts);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 4000);
+}
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kv = (k, v, next) => `<div class="kv${next ? " next" : ""}">${k} <b>${esc(v ?? "—")}</b></div>`;
+
+async function load(fresh) {
+  $("recheck").disabled = true;
+  $("recheck").innerHTML = '<span class="spin">↻</span> Checking';
+  try { S = await api("/api/state?fresh=" + (fresh ? "1" : "0")); render(); }
+  catch (e) { toast(e.message); }
+  $("recheck").disabled = false;
+  $("recheck").textContent = "↻ Re-check";
+}
+
+function render() {
+  const {project: p, stores: st, git: g} = S;
+  $("git").textContent = `${g.branch} · ${g.sha}`;
+  $("dirty").hidden = !g.dirty.length;
+  $("dirty").textContent = `${g.dirty.length} uncommitted`;
+  for (const plat of ["ios", "mac"]) {
+    $(plat === "ios" ? "verIos" : "verMac").innerHTML =
+      kv("Live on App Store", st[plat].live) + kv("Highest build used", st[plat].max_build) +
+      kv("This release", `${p.version} (${p.build})`, true);
+  }
+
+  const order = {error: 0, warn: 1, ok: 2};
+  const checks = [...S.checks].sort((a, b) => order[a.level] - order[b.level]);
+  const icon = {ok: "✓", warn: "!", error: "✕"};
+  $("checks").innerHTML = checks.map(c => `
+    <li><span class="ic ${c.level}">${icon[c.level]}</span>
+    <div><div class="ct">${esc(c.title)}<span class="tag">${NAMES[c.platform]}</span></div>
+    ${c.detail ? `<div class="cd">${esc(c.detail)}</div>` : ""}</div></li>`).join("");
+  const n = l => S.checks.filter(c => c.level === l).length;
+  const plural = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  $("summary").textContent = [n("error") && `${n("error")} to fix`, n("warn") && plural(n("warn"), "warning"), `${n("ok")} ok`].filter(Boolean).join(" · ");
+
+  if (document.activeElement !== $("notes")) $("notes").value = S.notes.en;
+  count();
+  renderButtons();
+  for (const plat of ["ios", "mac"]) {
+    if (!S.job || S.job.platform !== plat) renderSteps(plat, PLAN().map(name => ({name, state: "pending"})));
+  }
+  $("rel-all").hidden = !(S.job && S.job.platform === "all");
+  if (S.job) renderJob(S.job);
+}
+
+// What each release will do, shown greyed out until it runs.
+const PLAN = () => ["Checks", "Tests", "Archive in Xcode", "Upload to App Store Connect",
+  `Version ${S.project.version} + What's New`, "Wait for Apple processing",
+  `Attach build to ${S.project.version}`, "Tag release"];
+
+function renderSteps(plat, steps, error) {
+  const icon = {done: "✓", skipped: "✓", failed: "✕", running: "…", pending: ""};
+  $("rel-" + plat).querySelector(".steps").innerHTML = steps.map(s => `
+    <li class="${s.state}"><span class="ic ${s.state}">${icon[s.state]}</span>
+    <span>${esc(s.name)}${s.note ? `<span class="note">${esc(s.note.replace(/^skip: /, "already done: "))}</span>` : ""}</span></li>`).join("") +
+    (error ? `<li><div class="err">${esc(error)}<br><span class="hint">Fix it and press Release again. Finished steps are skipped.</span></div></li>` : "");
+}
+
+function count() {
+  const n = [...$("notes").value.trim()].length;
+  $("count").innerHTML = `<span class="${n > S.limits.apple ? "over" : ""}">${n} / ${S.limits.apple}</span>`;
+}
+
+$("notes").oninput = () => {
+  S.notes.en = $("notes").value; count();
+  $("saved").textContent = "Saving…";
+  clearTimeout(saveTimer);
+  const text = S.notes.en;
+  saveTimer = setTimeout(async () => {
+    try { await api("/api/notes", {lang: "en", text}); $("saved").textContent = "Saved to release-notes/en.txt"; }
+    catch (e) { $("saved").textContent = ""; toast(e.message); }
+  }, 400);
+};
+$("notes").onblur = () => load(false);
+
+$("bump").onclick = async () => {
+  if (!confirm("Raise the version (last number +1) and the build for both apps, and commit that?")) return;
+  try { toast((await api("/api/bump", {})).message); await load(true); }
+  catch (e) { toast(e.message); }
+};
+$("bumpBuild").onclick = async () => {
+  if (!confirm("Raise only the build number for both apps, and commit that?")) return;
+  try { toast((await api("/api/bump-build", {})).message); await load(true); }
+  catch (e) { toast(e.message); }
+};
+$("recheck").onclick = () => load(true);
+
+const forPlat = (plat, level) => S.checks.filter(c => c.level === level && (c.platform === plat || c.platform === "both"));
+const running = () => S && S.job && S.job.status === "running";
+
+const forPlatAll = (plat, level) => plat === "all" ? S.checks.filter(c => c.level === level) : forPlat(plat, level);
+
+function renderButtons() {
+  document.querySelectorAll("[data-plat]").forEach(b => {
+    const plat = b.dataset.plat, errors = forPlatAll(plat, "error");
+    b.disabled = running() || errors.length > 0;
+    b.title = errors.length ? "Fix first: " + errors.map(e => e.title).join(", ") : "";
+    b.textContent = running() && S.job.platform === plat ? "Running…" : `Release ${NAMES[plat]}`;
+  });
+  $("bump").disabled = $("bumpBuild").disabled = running();
+  $("stop").hidden = $("stop2").hidden = !running();
+}
+
+async function stop() {
+  if (!confirm("Stop the release now? Finished steps stay done; pressing Release again carries on.")) return;
+  try { await api("/api/stop", {}); toast("Stopping…"); }
+  catch (e) { toast(e.message); }
+}
+$("stop").onclick = stop;
+$("stop2").onclick = stop;
+
+document.querySelectorAll("[data-plat]").forEach(b => b.onclick = async () => {
+  const plat = b.dataset.plat, warns = forPlatAll(plat, "warn");
+  if (warns.length && !confirm("Warnings:\n\n" + warns.map(w => `• ${w.title}${w.detail ? ": " + w.detail : ""}`).join("\n") + "\n\nRelease anyway?")) return;
+  try { await api(`/api/release/${plat}`, {}); poll(); }
+  catch (e) { toast(e.message); }
+});
+
+function renderJob(job) {
+  if (job.platform === "all") $("rel-all").hidden = false;
+  renderSteps(job.platform, job.steps, job.status === "failed" || job.status === "stopped" ? job.error : null);
+  const log = $("log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  log.textContent = job.lines.join("\n") || "Starting…";
+  if (atEnd) log.scrollTop = log.scrollHeight;
+  $("logPath").textContent = job.log_path;
+}
+
+async function poll() {
+  if (polling) return;
+  polling = true;
+  while (true) {
+    try {
+      const job = await api("/api/job");
+      if (job) { S.job = job; renderJob(job); renderButtons(); }
+      if (!job || job.status !== "running") break;
+    } catch (e) { /* server restarting; keep trying */ }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  polling = false;
+  if (S.job) toast(S.job.status === "done" ? "Release finished ✓" : S.job.status === "stopped" ? "Stopped" : "Release failed. See the steps.");
+  load(true);
+}
+
+load(false).then(() => { if (running()) poll(); });
+</script>
+</body>
+</html>
