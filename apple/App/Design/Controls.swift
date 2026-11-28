@@ -58,13 +58,14 @@ struct Chip<Label: View>: View {
     }
 }
 
-/// The four card colours. The ring around the picked one glides between them.
+/// The card colours. The ring around the picked one glides between them.
 struct ThemeSwatches: View {
     @Binding var theme: CardTheme
     @Namespace private var ring
 
     var body: some View {
-        HStack(spacing: 14) {
+        // 18 colours: three rows of six, in colour-wheel order.
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(46), spacing: 8), count: 6), spacing: 8) {
             ForEach(CardTheme.allCases, id: \.self) { option in
                 Button {
                     withAnimation(Motion.bouncy) { theme = option }
@@ -92,10 +93,24 @@ struct ThemeSwatches: View {
 extension CardTheme {
     var name: String {
         switch self {
-        case .tangerine: "Tangerine"
-        case .marigold: "Marigold"
-        case .sand: "Sand"
         case .paper: "Paper"
+        case .sand: "Sand"
+        case .stone: "Stone"
+        case .cocoa: "Cocoa"
+        case .clay: "Clay"
+        case .tangerine: "Tangerine"
+        case .peach: "Peach"
+        case .marigold: "Marigold"
+        case .lemon: "Lemon"
+        case .sage: "Sage"
+        case .pine: "Pine"
+        case .mint: "Mint"
+        case .sky: "Sky"
+        case .lavender: "Lavender"
+        case .lilac: "Lilac"
+        case .blush: "Blush"
+        case .coral: "Coral"
+        case .cranberry: "Cranberry"
         }
     }
 }

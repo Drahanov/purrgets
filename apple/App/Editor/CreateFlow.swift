@@ -128,7 +128,9 @@ struct CreateFlow: View {
                         .tag(option)
                 }
             }
+            #if os(iOS)
             .tabViewStyle(.page(indexDisplayMode: .never))
+            #endif
         } else if step == .joe {
             // Joe tries his poses on the real card, a couple of seconds each (the widget: every 5 minutes).
             TimelineView(.periodic(from: .now, by: 2.2)) { context in

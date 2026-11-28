@@ -202,16 +202,6 @@ extension KotlinInstant {
     }
 }
 
-extension CardTheme {
-    var kotlin: Theme {
-        switch self {
-        case .tangerine: .tangerine
-        case .marigold: .marigold
-        case .sand: .sand
-        case .paper: .paper
-        }
-    }
-}
 
 /// Clock.System isn't visible from Swift, so the app hands Kotlin its own.
 final class SystemClock: KotlinClock {

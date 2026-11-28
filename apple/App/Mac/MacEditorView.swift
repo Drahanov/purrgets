@@ -394,7 +394,8 @@ private struct MacSwatches: View {
     @Binding var theme: CardTheme
 
     var body: some View {
-        HStack(spacing: 8) {
+        // 18 colours: two rows of nine.
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(20), spacing: 8), count: 9), spacing: 8) {
             ForEach(CardTheme.allCases, id: \.self) { option in
                 Button {
                     withAnimation(Motion.snappy) { theme = option }

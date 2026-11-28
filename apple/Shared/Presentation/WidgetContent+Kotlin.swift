@@ -136,11 +136,31 @@ extension WidgetContent {
 
 extension CardTheme {
     init(_ theme: Theme) {
-        switch theme {
-        case .marigold: self = .marigold
-        case .sand: self = .sand
-        case .paper: self = .paper
-        default: self = .tangerine
+        self = CardTheme.allCases.first { $0.kotlin == theme } ?? .tangerine
+    }
+}
+
+extension CardTheme {
+    var kotlin: Theme {
+        switch self {
+        case .paper: .paper
+        case .sand: .sand
+        case .stone: .stone
+        case .cocoa: .cocoa
+        case .clay: .clay
+        case .tangerine: .tangerine
+        case .peach: .peach
+        case .marigold: .marigold
+        case .lemon: .lemon
+        case .sage: .sage
+        case .pine: .pine
+        case .mint: .mint
+        case .sky: .sky
+        case .lavender: .lavender
+        case .lilac: .lilac
+        case .blush: .blush
+        case .coral: .coral
+        case .cranberry: .cranberry
         }
     }
 }

@@ -39,4 +39,4 @@ data class Appearance(val theme: Theme = Theme.Tangerine, val cameos: Boolean = 
     }
 }
 
-enum class Theme { Tangerine, Marigold, Sand, Paper }
+enum class Theme { Tangerine, Marigold, Sand, Paper, Stone, Cocoa, Clay, Peach, Lemon, Sage, Pine, Mint, Sky, Lavender, Lilac, Blush, Coral, Cranberry }

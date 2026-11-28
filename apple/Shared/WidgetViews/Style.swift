@@ -14,15 +14,31 @@ enum Palette {
     static let whiskerOnInk = Color(hex: 0xCFC8BC)
 }
 
+/// Card colours, in colour-wheel order (the swatches show them like this). All light enough that
+/// ink text and the black cat stay readable: at least 4.5:1 contrast against ink.
 enum CardTheme: CaseIterable {
-    case tangerine, marigold, sand, paper
+    case paper, sand, stone, cocoa, clay, tangerine, peach, marigold, lemon, sage, pine, mint, sky, lavender, lilac, blush, coral, cranberry
 
     var background: Color {
         switch self {
-        case .tangerine: Palette.tangerine
-        case .marigold: Palette.marigold
-        case .sand: Palette.sand
-        case .paper: Palette.paper
+        case .paper: Color(hex: 0xF6F1E7)
+        case .sand: Color(hex: 0xDDD3B4)
+        case .stone: Color(hex: 0xCBC4B8)
+        case .cocoa: Color(hex: 0xB8916F)
+        case .clay: Color(hex: 0xDB8A63)
+        case .tangerine: Color(hex: 0xEE8B3A)
+        case .peach: Color(hex: 0xF7C8A0)
+        case .marigold: Color(hex: 0xF2B441)
+        case .lemon: Color(hex: 0xF4DC6C)
+        case .sage: Color(hex: 0xB7C9A0)
+        case .pine: Color(hex: 0x86AE90)
+        case .mint: Color(hex: 0xA9D8C3)
+        case .sky: Color(hex: 0xA8CBE8)
+        case .lavender: Color(hex: 0xC9BBE8)
+        case .lilac: Color(hex: 0xD9B3D6)
+        case .blush: Color(hex: 0xF4BDB3)
+        case .coral: Color(hex: 0xF2907F)
+        case .cranberry: Color(hex: 0xD95B4F)
         }
     }
 }
