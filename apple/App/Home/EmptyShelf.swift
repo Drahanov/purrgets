@@ -5,6 +5,8 @@ import SwiftUI
 /// The one that lands is the suggestion: tap it to start, swipe it away (or ask) for the next.
 struct EmptyShelf: View {
     var templates: [Template]
+    /// Opens the + menu, for people who'd rather start from scratch.
+    var makeOwn: () -> Void
     var pick: (Template) -> Void
 
     @Environment(TrackerStore.self) private var store
@@ -37,11 +39,13 @@ struct EmptyShelf: View {
     @State private var refills = 0
     /// When the person last did something; the cat only fidgets after a quiet spell.
     @State private var lastTouch = Date.now
+    /// Hops the "Make my own" button while nobody's doing anything.
+    @State private var nudges = 0
 
     var body: some View {
         VStack(spacing: 6) {
             VStack(spacing: 8) {
-                Text("Nothing to count yet")
+                Text("Let's make your first widget")
                     .font(.rounded(22, .black))
                 Text(landed == nil ? "Hang on, he's picking one for you." : (Platform.isMac ? "He picked this one. Click it to start, or ask for another." : "He picked this one. Tap it to start, or ask for another."))
                     .font(.rounded(15, .bold))
@@ -62,6 +66,11 @@ struct EmptyShelf: View {
 
             buttons
                 .arrive(2)
+            makeOwnButton
+                .padding(.top, 6)
+                // Clear of the round + button in the corner.
+                .padding(.bottom, 96)
+                .arrive(3)
         }
         .frame(maxWidth: .infinity)
         .foregroundStyle(Palette.ink)
@@ -141,6 +150,50 @@ struct EmptyShelf: View {
             .accessibilityLabel(item.title)
             .accessibilityHint(place.isLanded ? "Starts a tracker from this template" : "Asks the cat for this one")
             .accessibilityAddTraits(.isButton)
+    }
+
+    /// The way to start from scratch: as big as the shelf's own buttons put together, in tangerine,
+    /// and it gives a little hop now and then so people notice it.
+    private var makeOwnButton: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                Rectangle().fill(Palette.ink.opacity(0.12)).frame(height: 1.5)
+                Text("or").font(.rounded(13, .heavy)).foregroundStyle(Palette.ink.opacity(0.4))
+                Rectangle().fill(Palette.ink.opacity(0.12)).frame(height: 1.5)
+            }
+            .frame(maxWidth: 300)
+            Button(action: makeOwn) {
+                HStack(spacing: 10) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18, weight: .black))
+                        .frame(width: 34, height: 34)
+                        .background(Palette.ink, in: Circle())
+                        .foregroundStyle(Palette.paper)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Make my own").font(.rounded(19, .black))
+                        Text("Any day, any habit, your way").font(.rounded(13, .bold)).opacity(0.65)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 15, weight: .bold)).opacity(0.5)
+                }
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: 340)
+                .background(Palette.tangerine, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .shadow(color: Palette.tangerine.opacity(0.35), radius: 12, y: 6)
+            }
+            .buttonStyle(SquishStyle(scale: 0.96))
+            .keyframeAnimator(initialValue: 0.0, trigger: nudges) { view, lift in
+                view.offset(y: lift)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(-8, duration: 0.14)
+                    SpringKeyframe(0, duration: 0.45, spring: .bouncy)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
     }
 
     private var buttons: some View {
@@ -227,14 +280,15 @@ struct EmptyShelf: View {
             withAnimation(.easeIn(duration: 0.32)) { catDrop = 0 }
             await nap(0.32)
             hops += 1
-            await nap(0.5)
+            await nap(0.25)
         }
-        await nap(0.5)
-        await knock(impatient: false)
+        // Straight to it: the first card comes down right after he lands.
+        await knock(impatient: true)
         // Fidgets while nobody's touching anything: blinks, glances, and a paw at the next card.
         while !Task.isCancelled {
             await nap(Double.random(in: 2.4...4.2))
             guard !busy, !reduceMotion else { continue }
+            if Date.now.timeIntervalSince(lastTouch) > 4, Int.random(in: 0..<3) == 0 { nudges += 1 }
             if Date.now.timeIntervalSince(lastTouch) > 5, Bool.random() {
                 await tease()
             } else {

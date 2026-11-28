@@ -193,21 +193,10 @@ struct MacHome<Card: View, Empty: View>: View {
                 Text("Ready-made trackers. Click one to tweak it and save.")
                     .font(.rounded(14, .bold))
                     .foregroundStyle(Palette.ink.opacity(0.55))
-                CardGrid(spacing: 18, minCell: 160) {
-                    ForEach(Array(store.templates.enumerated()), id: \.element.id) { index, template in
-                        let draft = EditorDraft(draft: template.draft)
-                        let small = store.content(for: draft, id: template.id, size: .small)
-                        let size = small.homeSize
-                        Button { pickDraft(draft) } label: {
-                            LiveCard(
-                                content: size == .small ? small : store.content(for: draft, id: template.id, size: size),
-                                size: size, index: index
-                            )
-                        }
-                        .buttonStyle(SquishStyle(scale: 0.96))
-                        .hoverLift()
-                        .cardSpan(size)
-                        .arrive(index)
+                ForEach(store.templateSections, id: \.section) { group in
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(group.section.title).font(.rounded(20, .black))
+                        TemplateGrid(templates: group.templates, spacing: 18, minCell: 160, pick: pickDraft)
                     }
                 }
             }

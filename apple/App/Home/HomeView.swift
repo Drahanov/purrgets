@@ -139,7 +139,7 @@ struct HomeView: View {
     // MARK: Grid
 
     private var emptyShelf: some View {
-        EmptyShelf(templates: store.templates) { template in
+        EmptyShelf(templates: store.shelfTemplates, makeOwn: { menuOpen = true }) { template in
             open(EditorDraft(draft: template.draft), from: "template-\(template.id)")
         }
     }
@@ -278,6 +278,7 @@ struct HomeView: View {
         }
         if arguments.contains("--guide") { guide = GuideRequest(id: "debug") }
         if arguments.contains("--cats") { sheet = .cats }
+        if arguments.contains("--library") { sheet = .library }
         if arguments.contains("--settings") {
             #if os(macOS)
             router.section = .settings

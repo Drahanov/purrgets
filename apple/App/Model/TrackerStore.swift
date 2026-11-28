@@ -9,6 +9,24 @@ import SharedLogic
 final class TrackerStore {
     private(set) var trackers: [Tracker] = []
     private(set) var templates: [Template] = []
+
+    /// What Joe knocks off the shelf first: the holidays and seasons coming up soonest, then a few
+    /// favourites from the other sections, then everything else.
+    var shelfTemplates: [Template] {
+        let dated = templates
+            .filter { $0.section == .holidays || $0.section == .seasons }
+            .sorted { EditorDraft(draft: $0.draft).day < EditorDraft(draft: $1.draft).day }
+        let favourites = ["year", "no-smoking", "trip", "birthday"].compactMap { id in templates.first { $0.id == id } }
+        let first = Array(dated.prefix(3)) + favourites
+        return first + templates.filter { template in !first.contains { $0.id == template.id } }
+    }
+
+    /// The library, section by section.
+    var templateSections: [(section: TemplateSection, templates: [Template])] {
+        [.holidays, .seasons, .life, .habits, .progress].map { section in
+            (section, templates.filter { $0.section == section })
+        }
+    }
     private(set) var isLoaded = false
     /// Widgets per tracker id. Apps can't remove widgets, so deleting a tracker says how many are left.
     private(set) var widgetCounts: [String: Int] = [:]

@@ -7,7 +7,10 @@ data class TrackerDraft(
     val appearance: Appearance = Appearance.Default,
 )
 
-data class Template(val id: String, val draft: TrackerDraft)
+data class Template(val id: String, val draft: TrackerDraft, val section: TemplateSection = TemplateSection.Life)
+
+/** Library sections, in the order the library shows them. */
+enum class TemplateSection { Holidays, Seasons, Life, Habits, Progress }
 
 data class CalendarEvent(
     val id: String,

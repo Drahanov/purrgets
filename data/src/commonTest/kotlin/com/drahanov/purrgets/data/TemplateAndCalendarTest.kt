@@ -2,6 +2,7 @@ package com.drahanov.purrgets.data
 
 import com.drahanov.purrgets.data.calendar.eventMoment
 import com.drahanov.purrgets.domain.model.Moment
+import com.drahanov.purrgets.domain.model.TemplateSection
 import com.drahanov.purrgets.domain.model.TrackerKind
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -17,10 +18,21 @@ class TemplateAndCalendarTest {
         (library.templates(today).single { it.id == id }.draft.kind as TrackerKind.Countdown).target.date
 
     @Test
-    fun eightTemplatesWithUniqueIds() {
+    fun templatesHaveUniqueIdsInEverySection() {
         val templates = library.templates(LocalDate(2026, 10, 1))
-        assertEquals(8, templates.size)
-        assertEquals(8, templates.map { it.id }.toSet().size)
+        assertEquals(33, templates.size)
+        assertEquals(templates.size, templates.map { it.id }.toSet().size)
+        assertEquals(TemplateSection.entries.toSet(), templates.map { it.section }.toSet())
+    }
+
+    @Test
+    fun movableHolidays() {
+        assertEquals(LocalDate(2026, 4, 5), library.easter(2026))
+        assertEquals(LocalDate(2027, 3, 28), library.easter(2027))
+        assertEquals(LocalDate(2026, 11, 26), library.thanksgiving(2026))
+        assertEquals(LocalDate(2027, 11, 25), library.thanksgiving(2027))
+        // Past this year's Easter, the template points to next year's.
+        assertEquals(LocalDate(2027, 3, 28), countdownDate(LocalDate(2026, 10, 1), "easter"))
     }
 
     @Test
