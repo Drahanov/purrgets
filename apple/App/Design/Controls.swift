@@ -64,8 +64,9 @@ struct ThemeSwatches: View {
     @Namespace private var ring
 
     var body: some View {
-        // 18 colours: three rows of six, in colour-wheel order.
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(46), spacing: 8), count: 6), spacing: 8) {
+        // 18 colours in one slim row you can scroll, in colour-wheel order.
+        ScrollView(.horizontal) {
+            HStack(spacing: 4) {
             ForEach(CardTheme.allCases, id: \.self) { option in
                 Button {
                     withAnimation(Motion.bouncy) { theme = option }
@@ -73,8 +74,8 @@ struct ThemeSwatches: View {
                     Circle()
                         .fill(option.background)
                         .overlay(Circle().stroke(Palette.ink.opacity(0.12), lineWidth: 1))
-                        .frame(width: 36, height: 36)
-                        .padding(5)
+                        .frame(width: 30, height: 30)
+                        .padding(4)
                         .overlay {
                             if option == theme {
                                 Circle().stroke(Palette.ink, lineWidth: 2.5).matchedGeometryEffect(id: "ring", in: ring)
@@ -86,6 +87,11 @@ struct ThemeSwatches: View {
                 .accessibilityLabel(option.name)
             }
         }
+        .padding(.horizontal, 2)
+        .padding(.vertical, 3)
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
         .sensoryFeedback(.selection, trigger: theme)
     }
 }

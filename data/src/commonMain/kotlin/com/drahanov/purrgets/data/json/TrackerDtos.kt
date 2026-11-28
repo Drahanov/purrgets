@@ -80,7 +80,12 @@ enum class DotShapeDto {
 }
 
 @Serializable
-data class AppearanceDto(val theme: ThemeDto = ThemeDto.Tangerine, val cameos: Boolean = true)
+data class AppearanceDto(
+    val theme: ThemeDto = ThemeDto.Tangerine,
+    val cameos: Boolean = true,
+    val decorations: Boolean = true,
+    val decorationStyle: Int = 0,
+)
 
 @Serializable
 enum class ThemeDto {

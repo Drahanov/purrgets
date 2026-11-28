@@ -11,6 +11,8 @@ extension EditorDraft {
 
     init(tracker: Tracker) {
         self.init(title: tracker.title, kind: tracker.kind, appearance: tracker.appearance)
+        // An existing tracker keeps exactly what it has, whatever new ones default to.
+        decorations = tracker.appearance.decorations
     }
 
     init(draft: TrackerDraft) {
@@ -22,6 +24,9 @@ extension EditorDraft {
         self.title = title
         theme = CardTheme(appearance.theme)
         cameos = appearance.cameos
+        // `decorations` keeps the remembered default from init(); a tracker that has it off stays off.
+        if !appearance.decorations { decorations = false }
+        decorationStyle = Int(appearance.decorationStyle)
         switch kind {
         case let countdown as TrackerKindCountdown:
             self.kind = .countdown
@@ -62,7 +67,7 @@ extension EditorDraft {
         }
     }
 
-    var appearance: Appearance { Appearance(theme: theme.kotlin, cameos: cameos) }
+    var appearance: Appearance { Appearance(theme: theme.kotlin, cameos: cameos, decorations: decorations, decorationStyle: Int32(decorationStyle)) }
 
     /// A tracker for the live preview. The title falls back to a placeholder, and a custom range
     /// that ends before it starts is drawn as one day, so the preview never breaks mid-edit.

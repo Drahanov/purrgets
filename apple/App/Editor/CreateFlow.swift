@@ -194,7 +194,7 @@ struct CreateFlow: View {
         case (.when, .timeSince): "When did it start?"
         case (.when, .progress): "What should fill up?"
         case (.look, _): "Pick a look"
-        case (.colour, _): "Pick a colour"
+        case (.colour, _): model.occasionNow == nil ? "Pick a colour" : "Colour and decoration"
         case (.joe, _): "Meet Mr Joe Long"
         }
     }
@@ -350,6 +350,7 @@ struct CreateFlow: View {
     private var colourAnswer: some View {
         VStack(spacing: 22) {
             ThemeSwatches(theme: $model.draft.theme)
+            DecorationPicker(model: model)
             Hints("See it as") {
                 ForEach([CardSize.small, .medium, .rectangular], id: \.self) { size in
                     let current = seeAs ?? Self.size(for: model.draft.look)

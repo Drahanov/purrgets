@@ -168,6 +168,8 @@ struct EditorView: View {
                 .arrive(4)
             EditorSection(title: "Colour") {
                 ThemeSwatches(theme: $model.draft.theme)
+                DecorationPicker(model: model)
+                    .padding(.top, 6)
             }
             .arrive(5)
             if !model.isNew {

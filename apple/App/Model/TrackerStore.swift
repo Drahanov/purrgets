@@ -77,6 +77,7 @@ final class TrackerStore {
             return .failed
         }
         if let invalid = result as? SaveResultInvalid { return .invalid(invalid.errors) }
+        draft.rememberDecorations()
         await changed()
         return .saved
     }

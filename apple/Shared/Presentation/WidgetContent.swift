@@ -48,4 +48,26 @@ struct WidgetContent: Equatable {
     /// Cat visits are on for this tracker. Dots cards then keep a strip free on the right for Joe,
     /// always, so the grid doesn't move when he comes and goes.
     var catLane = false
+    /// The occasion the card is dressed up for (its decoration, and what Joe wears).
+    var occasion: CardOccasion?
+    /// Which of the occasion's looks (index into `CardOccasion.looks`).
+    var decorationStyle = 0
+}
+
+/// Occasions the cards dress up for. Art for each: `OccasionDecoration` and `outfit`.
+enum CardOccasion: Equatable {
+    case christmas
+
+    var outfit: CatOutfit {
+        switch self {
+        case .christmas: .santaHat
+        }
+    }
+
+    /// The looks to pick from, in order; the first is the default.
+    var looks: [String] {
+        switch self {
+        case .christmas: ["Snow", "Lights"]
+        }
+    }
 }

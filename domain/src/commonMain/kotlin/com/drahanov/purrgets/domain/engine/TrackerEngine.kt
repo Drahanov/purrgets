@@ -1,5 +1,7 @@
 package com.drahanov.purrgets.domain.engine
 
+import com.drahanov.purrgets.domain.calc.Occasion
+import com.drahanov.purrgets.domain.calc.OccasionCalendar
 import com.drahanov.purrgets.domain.calc.Cameo
 import com.drahanov.purrgets.domain.calc.CameoSchedule
 import com.drahanov.purrgets.domain.calc.CountdownCalculator
@@ -34,6 +36,8 @@ data class TrackerState(
     val dots: DotGrid?,
     /** Only while a cat is visiting. */
     val cameo: Cameo?,
+    /** The occasion the card is dressed up for, when its decorations are on. */
+    val occasion: Occasion? = null,
 )
 
 sealed interface TrackerValue {
@@ -71,7 +75,8 @@ class TrackerEngine {
             }
         }
         val cameo = if (tracker.showsCameos) CameoSchedule.cameo(tracker.id, at, isMilestoneDay(tracker, today, zone)) else null
-        return TrackerState(tracker, at, value, dots, cameo)
+        val occasion = if (tracker.appearance.decorations) OccasionCalendar.on(today) else null
+        return TrackerState(tracker, at, value, dots, cameo, occasion)
     }
 
     /** 100 days left, 1 week left, tomorrow, halfway; or a time-since milestone. */

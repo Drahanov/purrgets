@@ -37,6 +37,8 @@ extension WidgetContent {
             self.init(tracker.title, theme, "\(value.percent)", "%", caption, value.fraction, style, cameo)
         }
         catLane = tracker.appearance.cameos
+        occasion = state.occasion.flatMap(CardOccasion.init)
+        decorationStyle = Int(tracker.appearance.decorationStyle)
     }
 
     private init(
@@ -180,5 +182,14 @@ private extension WidgetContent.Cameo {
         let poses: [CameoPose: Pose] = [.paws: .paws, .tail: .tail, .hang: .hang, .walk: .walk, .tall: .tall]
         let looks: [CameoLook: Double] = [.left: -1, .right: 1]
         self.init(pose: poses[cameo.pose] ?? .paws, look: looks[cameo.look] ?? 0)
+    }
+}
+
+extension CardOccasion {
+    init?(_ occasion: Occasion) {
+        switch occasion {
+        case .christmas: self = .christmas
+        default: return nil
+        }
     }
 }

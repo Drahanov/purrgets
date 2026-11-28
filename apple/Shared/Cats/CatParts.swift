@@ -131,6 +131,8 @@ struct CatArt: View {
     var look: CGFloat = 0
     var hidden: Set<CatLayer> = []
     var anchor: UnitPoint = .bottom
+    /// What Joe wears for the occasion; set from above with `.environment(\.catOutfit, …)`.
+    @Environment(\.catOutfit) private var outfit
 
     var body: some View {
         let shown = CatLayer.allCases.filter { !hidden.contains($0) && !(eyesClosed && $0.isOpenEye) }
@@ -142,6 +144,10 @@ struct CatArt: View {
             if eyesClosed {
                 CatLayerShape(pose: pose, layer: .eyes, warp: warp, hidden: hidden, anchor: anchor, closed: true)
                     .fill(.white)
+            }
+            if outfit == .santaHat, !hidden.contains(.eyes) {
+                HatShape(pose: pose, part: .crown, warp: warp, hidden: hidden, anchor: anchor).fill(Color(hex: 0xC8342B))
+                HatShape(pose: pose, part: .trim, warp: warp, hidden: hidden, anchor: anchor).fill(Palette.cream)
             }
         }
         .accessibilityHidden(true)
@@ -160,7 +166,7 @@ private extension CatLayer {
     var follows: Bool { self == .pupils || self == .highlights }
 }
 
-private struct CatLayerShape: Shape {
+fileprivate struct CatLayerShape: Shape {
     var pose: CatPose
     var layer: CatLayer
     var warp: CatWarp
@@ -238,4 +244,72 @@ struct CatHead: View {
         CatArt(pose: .peek, eyesClosed: asleep)
             .frame(width: frameWidth, height: frameWidth / CatArt.aspect(.peek))
     }
+}
+
+// MARK: - Outfits
+
+/// Things Joe wears for an occasion. Drawn in the pose's own units, placed from his eyes,
+/// so they follow every pose, stretch, flip and turn without per-pose tuning.
+enum CatOutfit {
+    case santaHat
+}
+
+extension EnvironmentValues {
+    @Entry var catOutfit: CatOutfit?
+}
+
+/// A Santa hat slouched over Joe's head: a red cone flopping to one side, a cream brim and pompom.
+private struct HatShape: Shape {
+    enum Part { case crown, trim }
+
+    var pose: CatPose
+    var part: Part
+    var warp: CatWarp
+    var hidden: Set<CatLayer>
+    var anchor: UnitPoint
+
+    var animatableData: CatWarp {
+        get { warp }
+        set { warp = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let box = CatLayerShape.bounds(pose, warp, hidden)
+        let eyes = pose.paths(.eyes).reduce(CGRect.null) { $0.union($1.boundingRect) }
+        guard box.width > 0, box.height > 0, !eyes.isNull else { return Path() }
+        let scale = min(rect.width / box.width, rect.height / box.height)
+        let origin = CGPoint(
+            x: rect.minX + (rect.width - box.width * scale) * anchor.x - box.minX * scale,
+            y: rect.minY + (rect.height - box.height * scale) * anchor.y - box.minY * scale
+        )
+        let place = CGAffineTransform(translationX: origin.x, y: origin.y).scaledBy(x: scale, y: scale)
+
+        // The hat in a unit box (brim along y = 1), then sized and set on the head above the eyes.
+        // The peek drawing has big cartoon eyes set wide apart, so its hat is sized down to match the head.
+        let width = eyes.width * (pose.size == CatPose.peek.size ? 0.95 : 1.55)
+        let height = width * 0.95
+        let base = CGPoint(x: eyes.midX, y: eyes.minY - eyes.width * 0.16)
+        let onHead = CGAffineTransform(translationX: base.x, y: base.y)
+            .rotated(by: -0.17)
+            .translatedBy(x: -width / 2, y: -height)
+            .scaledBy(x: width, y: height)
+        let unit = part == .crown ? Self.crown : Self.trim
+        let inPose = unit.applying(onHead)
+        return CatLayerShape.bend(inPose, warp).applying(place)
+    }
+
+    private static let crown: Path = {
+        var path = Path()
+        path.move(to: CGPoint(x: 0.08, y: 0.95))
+        path.addCurve(to: CGPoint(x: -0.28, y: 0.32), control1: CGPoint(x: 0.05, y: 0.45), control2: CGPoint(x: -0.05, y: 0.16))
+        path.addCurve(to: CGPoint(x: 0.95, y: 0.95), control1: CGPoint(x: 0.12, y: 0.02), control2: CGPoint(x: 0.78, y: 0.22))
+        path.closeSubpath()
+        return path
+    }()
+
+    private static let trim: Path = {
+        var path = Path(roundedRect: CGRect(x: -0.03, y: 0.84, width: 1.06, height: 0.24), cornerRadius: 0.12)
+        path.addEllipse(in: CGRect(x: -0.42, y: 0.18, width: 0.28, height: 0.28))
+        return path
+    }()
 }

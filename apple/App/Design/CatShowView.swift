@@ -37,6 +37,21 @@ struct CatShowView: View {
                         }
                     }
                     }
+                    if Self.only == nil || Self.only == "christmas" {
+                        section("Christmas: every cameo, every style") {
+                            CardGrid {
+                                ForEach(["countdown-ring", "countdown-dots", "countdown-bar"], id: \.self) { name in
+                                    LiveCard(content: Self.christmas(Self.card(.init(pose: .paws), .small, name)), size: .small)
+                                }
+                                LiveCard(content: Self.christmas(Self.card(.init(pose: .paws), .medium, "countdown-long-cat")), size: .medium)
+                                    .cardSpan(.medium)
+                                ForEach(Array(WidgetContent.Cameo.Pose.allCases.enumerated()), id: \.element) { index, pose in
+                                    LiveCard(content: Self.christmas(Self.card(.init(pose: pose), .small)), size: .small, index: index)
+                                        .overlay(alignment: .bottomLeading) { tag("\(pose)") }
+                                }
+                            }
+                        }
+                    }
                     ForEach(Self.styles, id: \.self) { name in
                         section("Every cameo · \(name)") {
                             ForEach([CardSize.small, .medium], id: \.self) { size in
@@ -155,12 +170,22 @@ struct CatShowView: View {
     ]
 
     /// Styles Joe now visits besides Number (preview fixture names).
-    private static var styles: [String] { only.map { [$0] } ?? ["countdown-ring", "countdown-dots", "countdown-bar"] }
+    private static var styles: [String] {
+        if only == "christmas" { return [] }
+        return only.map { [$0] } ?? ["countdown-ring", "countdown-dots", "countdown-bar"]
+    }
     /// DEBUG screenshots: `--cats-style countdown-ring` shows that style's grid first.
     private static var only: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "--cats-style"), i + 1 < args.count else { return nil }
         return args[i + 1]
+    }
+
+    /// Dressed for Christmas, whatever today is.
+    private static func christmas(_ content: WidgetContent) -> WidgetContent {
+        var card = content
+        card.occasion = .christmas
+        return card
     }
 
     private static func card(_ cameo: WidgetContent.Cameo, _ size: CardSize, _ name: String = "countdown-number") -> WidgetContent {

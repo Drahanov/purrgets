@@ -97,6 +97,17 @@ struct MacEditorView: View {
                 MacStyleGrid(model: model)
                 if model.draft.look == .dots { dotOptions }
                 LabeledContent("Colour") { MacSwatches(theme: $model.draft.theme) }
+                if let occasion = model.occasionNow {
+                    Picker("Decoration", selection: Binding<Int>(
+                        get: { model.draft.decorations ? model.draft.decorationStyle : -1 },
+                        set: { model.setDecoration($0 < 0 ? nil : $0) }
+                    )) {
+                        Text("None").tag(-1)
+                        ForEach(Array(occasion.looks.enumerated()), id: \.offset) { index, name in
+                            Text(name).tag(index)
+                        }
+                    }
+                }
             }
 
             if model.draft.look == .longCat {

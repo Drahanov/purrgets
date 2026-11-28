@@ -48,6 +48,26 @@ final class EditorViewModel {
         return Self.posed(store.content(for: other, id: trackerID, size: size), look)
     }
 
+    /// The occasion on right now, whatever this draft's own choice is (nil: no season on).
+    var occasionNow: CardOccasion? {
+        var dressed = draft
+        dressed.decorations = true
+        return store.content(for: dressed, id: trackerID, size: .small).occasion
+    }
+
+    /// The card with one decoration choice: nil is plain, a number is that look.
+    func content(decoration: Int?) -> WidgetContent {
+        var other = draft
+        other.decorations = decoration != nil
+        other.decorationStyle = decoration ?? 0
+        return Self.posed(store.content(for: other, id: trackerID, size: .small), draft.look)
+    }
+
+    func setDecoration(_ choice: Int?) {
+        draft.decorations = choice != nil
+        draft.decorationStyle = choice ?? 0
+    }
+
     /// In the editor Joe holds one pose per style, so the big preview and its style thumbnail
     /// always match and don't change with the clock. No cat when visits are off.
     private static func posed(_ content: WidgetContent, _ look: EditorDraft.Look) -> WidgetContent {

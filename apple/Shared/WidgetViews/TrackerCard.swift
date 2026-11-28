@@ -16,6 +16,9 @@ struct TrackerCard: View {
             AccessoryCard(content: content, size: size)
         } else {
             ZStack {
+                if let occasion = content.occasion {
+                    OccasionDecoration(occasion: occasion, style: content.decorationStyle, theme: content.theme)
+                }
                 padded(styled)
                 // Joe visits every style except the long cat, which already is a cat.
                 if let cameo = content.cameo.map(fittingStyle), content.style != .longCat {
@@ -29,6 +32,7 @@ struct TrackerCard: View {
                 }
             }
             .foregroundStyle(Palette.ink)
+            .environment(\.catOutfit, content.occasion?.outfit)
         }
     }
 

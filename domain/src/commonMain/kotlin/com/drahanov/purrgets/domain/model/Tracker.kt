@@ -32,8 +32,18 @@ sealed interface ProgressRange {
     data class Custom(val start: Moment, val end: Moment) : ProgressRange
 }
 
-/** [cameos]: cats may visit the card now and then (every style but the long cat). */
-data class Appearance(val theme: Theme = Theme.Tangerine, val cameos: Boolean = true) {
+/**
+ * [cameos]: cats may visit the card now and then (every style but the long cat).
+ * [decorations]: the card dresses up for whatever occasion is on (see OccasionCalendar),
+ * in the look the person picked ([decorationStyle]).
+ */
+data class Appearance(
+    val theme: Theme = Theme.Tangerine,
+    val cameos: Boolean = true,
+    val decorations: Boolean = true,
+    /** Which of the occasion's looks (Christmas: 0 snow, 1 lights). Out of range falls back to the first. */
+    val decorationStyle: Int = 0,
+) {
     companion object {
         val Default = Appearance()
     }
