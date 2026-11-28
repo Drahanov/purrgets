@@ -57,7 +57,14 @@ struct DotsCard: View {
     var dots: WidgetContent.Dots
     var medium: Bool
 
+    /// Room on the right where Joe hangs or sits, clear of the dots (see `WidgetContent.catLane`).
+    static let catLane: CGFloat = 44
+
     var body: some View {
+        grid.padding(.trailing, content.catLane ? Self.catLane : 0)
+    }
+
+    @ViewBuilder private var grid: some View {
         if medium {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -76,8 +83,13 @@ struct DotsCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(content.unit == "%" ? "\(content.value)%" : "\(content.value) \(content.unit)")
                         .font(.rounded(13, .black))
-                    Spacer(minLength: 4)
-                    CaptionText(content: content)
+                        .lineLimit(1)
+                        .fixedSize()
+                    // With the cat strip there's no room for both; the number matters more.
+                    if !content.catLane {
+                        Spacer(minLength: 4)
+                        CaptionText(content: content)
+                    }
                 }
             }
         }

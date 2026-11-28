@@ -1,21 +1,51 @@
 import SwiftUI
 
-/// Explains cameos (a cat drops by Number cards now and then) and lets the user turn them off.
-/// A mini Number card of this tracker plays through the poses, so the user sees what they get.
+/// Explains cameos (a cat drops by the card now and then) and lets the user turn them off.
+/// A mini card of this tracker in its own style plays through the poses, so the user sees what they get.
 struct CatVisitsSection: View {
     var model: EditorViewModel
 
-    private var isNumber: Bool { model.draft.look == .number }
+    /// The long cat card already is a cat, so Joe stays out of it.
+    private var isLongCat: Bool { model.draft.look == .longCat }
 
     var body: some View {
+        if isLongCat {
+            longCatNote
+        } else {
+            visits
+        }
+    }
+
+    /// On the long cat style Joe isn't a visitor: he is the progress. No toggle, just what it means.
+    private var longCatNote: some View {
+        EditorSection(title: "Joe") {
+            HStack(alignment: .center, spacing: 14) {
+                LiveCard(content: model.content(look: .longCat), size: .small)
+                    .frame(width: 170, height: 170)
+                    .scaleEffect(0.6)
+                    .frame(width: 102, height: 102)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Joe is the progress").font(.rounded(17, .black))
+                    Text("He stretches a little more every day. When his nose reaches the edge, you’ve made it.")
+                        .font(.rounded(13, .bold))
+                        .foregroundStyle(Palette.ink.opacity(0.55))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .foregroundStyle(Palette.ink)
+    }
+
+    private var visits: some View {
         EditorSection(title: "Visitor") {
             HStack(alignment: .center, spacing: 14) {
-                CameoReel(content: model.content(look: .number), on: model.draft.cameos)
+                CameoReel(content: model.content(look: model.draft.look), on: model.draft.cameos)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.draft.cameos ? "Mr Joe Long" : "Mr Joe Long is out")
                         .font(.rounded(17, .black))
                         .contentTransition(.opacity)
-                    Text("We don't like him. He bothers us. But we let him swing by your Number widget now and then: hanging off the top, strolling past, waving his tail. Poke him if you must.")
+                    Text("We don't like him. He bothers us. But we let him swing by your widget now and then: hanging off the top, strolling past, waving his tail. Poke him if you must.")
                         .font(.rounded(13, .bold))
                         .foregroundStyle(Palette.ink.opacity(0.55))
                         .fixedSize(horizontal: false, vertical: true)
@@ -25,24 +55,9 @@ struct CatVisitsSection: View {
                 Text("Let him swing by").font(.rounded(15, .heavy))
             }
             .toggleStyle(.switch)
-            if !isNumber && model.draft.cameos {
-                HStack(spacing: 8) {
-                    Label("He only bothers Number cards", systemImage: "info.circle.fill")
-                        .font(.rounded(13, .heavy))
-                        .foregroundStyle(Palette.ink.opacity(0.55))
-                    Spacer(minLength: 0)
-                    Button("Use Number") {
-                        withAnimation(Motion.bouncy) { model.setLook(.number) }
-                    }
-                    .font(.rounded(13, .heavy))
-                    .buttonStyle(SquishStyle(scale: 0.92))
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
         }
         .foregroundStyle(Palette.ink)
         .motion(Motion.snappy, value: model.draft.cameos)
-        .motion(Motion.snappy, value: isNumber)
         .sensoryFeedback(.selection, trigger: model.draft.cameos)
     }
 
@@ -51,7 +66,7 @@ struct CatVisitsSection: View {
     }
 }
 
-/// A small Number card whose cat changes pose every couple of seconds (the widget does it every 5 minutes).
+/// A small card whose cat changes pose every couple of seconds (the widget does it every 5 minutes).
 struct CameoReel: View {
     var content: WidgetContent
     var on: Bool

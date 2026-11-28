@@ -99,27 +99,34 @@ struct MacEditorView: View {
                 LabeledContent("Colour") { MacSwatches(theme: $model.draft.theme) }
             }
 
+            if model.draft.look == .longCat {
+                // On the long cat style Joe is the progress, not a visitor: no toggle.
+                Section {
+                    LabeledContent {
+                        Text("He stretches a little more every day. When his nose reaches the edge, you’ve made it.")
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } label: {
+                        Text("Joe is the progress")
+                    }
+                } header: {
+                    Text("Joe")
+                }
+            } else {
             Section {
                 HStack(alignment: .center, spacing: 14) {
-                    CameoReel(content: model.content(look: .number), on: model.draft.cameos)
+                    CameoReel(content: model.content(look: model.draft.look), on: model.draft.cameos)
                         .scaleEffect(0.7)
                         .frame(width: 72, height: 72)
                     Toggle(isOn: $model.draft.cameos) {
                         Text("Let Mr Joe Long drop by")
-                        Text("Now and then he hangs off the top of your Number widget, strolls past or waves his tail.")
+                        Text("Now and then he hangs off the top of your widget, strolls past or waves his tail.")
                             .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                if model.draft.cameos, model.draft.look != .number {
-                    LabeledContent {
-                        Button("Use Number") { withAnimation(Motion.bouncy) { model.setLook(.number) } }
-                    } label: {
-                        Label("He only visits Number cards", systemImage: "info.circle")
-                            .foregroundStyle(.secondary)
                     }
                 }
             } header: {
                 Text("Visitor")
+            }
             }
         }
         .macFormStyle()

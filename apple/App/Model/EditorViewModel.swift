@@ -38,14 +38,29 @@ final class EditorViewModel {
     }
 
     func content(size: CardSize) -> WidgetContent {
-        store.content(for: draft, id: trackerID, size: size)
+        Self.posed(store.content(for: draft, id: trackerID, size: size), draft.look)
     }
 
     /// The same tracker drawn in another style, for the style picker thumbnails.
     func content(look: EditorDraft.Look, size: CardSize = .small) -> WidgetContent {
         var other = draft
         other.look = look
-        return store.content(for: other, id: trackerID, size: size)
+        return Self.posed(store.content(for: other, id: trackerID, size: size), look)
+    }
+
+    /// In the editor Joe holds one pose per style, so the big preview and its style thumbnail
+    /// always match and don't change with the clock. No cat when visits are off.
+    private static func posed(_ content: WidgetContent, _ look: EditorDraft.Look) -> WidgetContent {
+        var card = content
+        guard card.cameo != nil else { return card }
+        switch look {
+        case .number: card.cameo = .init(pose: .paws)
+        case .ring: card.cameo = .init(pose: .tall)
+        case .dots: card.cameo = .init(pose: .hang)
+        case .bar: card.cameo = .init(pose: .walk)
+        case .longCat: card.cameo = nil
+        }
+        return card
     }
 
     func setKind(_ kind: EditorDraft.Kind) {

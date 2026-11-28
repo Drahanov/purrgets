@@ -32,7 +32,7 @@ sealed interface ProgressRange {
     data class Custom(val start: Moment, val end: Moment) : ProgressRange
 }
 
-/** [cameos]: cats may visit the card now and then (only Number cards have room for them). */
+/** [cameos]: cats may visit the card now and then (every style but the long cat). */
 data class Appearance(val theme: Theme = Theme.Tangerine, val cameos: Boolean = true) {
     companion object {
         val Default = Appearance()

@@ -15,9 +15,11 @@ import com.drahanov.purrgets.domain.model.TrackerKind
 import com.drahanov.purrgets.domain.tracker
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TrackerEngineTest {
     private val engine = TrackerEngine()
@@ -62,5 +64,15 @@ class TrackerEngineTest {
         val kind = TrackerKind.Progress(ProgressRange.Year, ProgressStyle.Number)
         val state = engine.state(tracker(kind), at("2026-07-02T15:00"), Kyiv, DotLimits.SMALL)
         assertEquals(CameoReason.Milestone, state.cameo?.reason)
+    }
+
+    @Test
+    fun cameosVisitEveryStyleButTheLongCat() {
+        fun visits(style: CountdownStyle) = tracker(trip.copy(style = style)).showsCameos
+        assertTrue(visits(CountdownStyle.Number))
+        assertTrue(visits(CountdownStyle.Ring))
+        assertTrue(visits(CountdownStyle.Dots()))
+        assertTrue(visits(CountdownStyle.Linear(cat = false)))
+        assertFalse(visits(CountdownStyle.Linear(cat = true)))
     }
 }

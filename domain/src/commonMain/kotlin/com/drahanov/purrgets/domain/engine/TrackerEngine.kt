@@ -100,10 +100,13 @@ class TrackerEngine {
     }
 }
 
-/** Cats only visit Number cards (the spec), and only when the user lets them. */
+/**
+ * Cats visit every style except the long cat (that card already is a cat), and only when
+ * the user lets them.
+ */
 val Tracker.showsCameos: Boolean
     get() = appearance.cameos && when (val kind = kind) {
-        is TrackerKind.Countdown -> kind.style == CountdownStyle.Number
-        is TrackerKind.TimeSince -> kind.style == TimeSinceStyle.Number
-        is TrackerKind.Progress -> kind.style == ProgressStyle.Number
+        is TrackerKind.Countdown -> (kind.style as? CountdownStyle.Linear)?.cat != true
+        is TrackerKind.TimeSince -> true
+        is TrackerKind.Progress -> (kind.style as? ProgressStyle.Linear)?.cat != true
     }

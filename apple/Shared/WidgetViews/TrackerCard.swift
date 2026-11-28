@@ -17,11 +17,15 @@ struct TrackerCard: View {
         } else {
             ZStack {
                 padded(styled)
-                // The spec: cats peek into Number cards.
-                if let cameo = content.cameo, case .number = content.style {
+                // Joe visits every style except the long cat, which already is a cat.
+                if let cameo = content.cameo.map(fittingStyle), content.style != .longCat {
                     CameoView(cameo: cameo)
-                    textOverCat(cameo)
-                        .allowsHitTesting(false)
+                    // The outline redraws the whole card, which smears rings, dots and bars,
+                    // so there only the head cut-out is used and other poses just sit in front.
+                    if content.style == .number || cameo.pose.textOverCat == .cutout {
+                        textOverCat(cameo)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
             .foregroundStyle(Palette.ink)
@@ -49,6 +53,19 @@ struct TrackerCard: View {
                 styled
             })
         }
+    }
+
+    /// On Dots cards Joe stays in the free strip on the right: the wide poses (paws, walk) would
+    /// cover dots, so they become the narrow ones. Same seed, so the swap is stable.
+    private func fittingStyle(_ cameo: WidgetContent.Cameo) -> WidgetContent.Cameo {
+        guard case .dots = content.style else { return cameo }
+        var fitted = cameo
+        switch cameo.pose {
+        case .paws: fitted.pose = .hang
+        case .walk: fitted.pose = .tall
+        case .tail, .hang, .tall: break
+        }
+        return fitted
     }
 
     private func padded(_ view: some View) -> some View {

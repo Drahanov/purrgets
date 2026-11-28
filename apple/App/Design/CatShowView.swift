@@ -13,8 +13,9 @@ struct CatShowView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
-                    widgetSwitch
-                    replayIntro
+                    if Self.only == nil {
+                        widgetSwitch
+                        replayIntro
                     section("Cameos, one after another (glancing)") {
                         TimelineView(.periodic(from: .now, by: CatShow.step / 2)) { context in
                             let index = Int(context.date.timeIntervalSinceReferenceDate / (CatShow.step / 2))
@@ -34,6 +35,21 @@ struct CatShowView: View {
                                     .arrive(index)
                             }
                         }
+                    }
+                    }
+                    ForEach(Self.styles, id: \.self) { name in
+                        section("Every cameo · \(name)") {
+                            ForEach([CardSize.small, .medium], id: \.self) { size in
+                                CardGrid {
+                                    ForEach(Array(WidgetContent.Cameo.Pose.allCases.enumerated()), id: \.element) { index, pose in
+                                        LiveCard(content: Self.card(.init(pose: pose), size, name), size: size, index: index)
+                                            .cardSpan(size)
+                                            .overlay(alignment: .bottomLeading) { tag("\(pose)") }
+                                    }
+                                }
+                            }
+                        }
+                        .id(name)
                     }
                     section("Poses") {
                         TimelineView(.periodic(from: .now, by: 0.2)) { context in
@@ -138,8 +154,17 @@ struct CatShowView: View {
         ("peek", .peek), ("sitting", .sitting), ("tall", .tall),
     ]
 
-    private static func card(_ cameo: WidgetContent.Cameo, _ size: CardSize) -> WidgetContent {
-        var content = WidgetContent(state: PreviewStates.shared.named(name: "countdown-number", maxDots: size.maxDots))
+    /// Styles Joe now visits besides Number (preview fixture names).
+    private static var styles: [String] { only.map { [$0] } ?? ["countdown-ring", "countdown-dots", "countdown-bar"] }
+    /// DEBUG screenshots: `--cats-style countdown-ring` shows that style's grid first.
+    private static var only: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "--cats-style"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+
+    private static func card(_ cameo: WidgetContent.Cameo, _ size: CardSize, _ name: String = "countdown-number") -> WidgetContent {
+        var content = WidgetContent(state: PreviewStates.shared.named(name: name, maxDots: size.maxDots))
         content.cameo = cameo
         return content
     }

@@ -48,8 +48,8 @@ class TimelinePlannerTest {
     }
 
     @Test
-    fun cardsWithoutCatsOnlyChangeAtMidnight() {
-        val t = tracker(TrackerKind.Countdown(Moment(date("2026-12-15")), CountdownStyle.Ring))
+    fun longCatCardOnlyChangesAtMidnight() {
+        val t = tracker(TrackerKind.Countdown(Moment(date("2026-12-15")), CountdownStyle.Linear(cat = true)))
         val plan = planner.plan(t, now, Kyiv)
         assertEquals(listOf(now, at("2026-10-02T00:00")), plan.moments)
         assertEquals(horizon, plan.reloadAt)

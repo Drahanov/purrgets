@@ -36,6 +36,7 @@ extension WidgetContent {
             let caption = Self.rangeCaption((tracker.kind as? TrackerKindProgress)?.range, end: value.bounds.end.date)
             self.init(tracker.title, theme, "\(value.percent)", "%", caption, value.fraction, style, cameo)
         }
+        catLane = tracker.appearance.cameos
     }
 
     private init(

@@ -45,4 +45,7 @@ struct WidgetContent: Equatable {
     var countdownTarget: Date?
     /// One line for the Lock Screen inline widget.
     var inline: String
+    /// Cat visits are on for this tracker. Dots cards then keep a strip free on the right for Joe,
+    /// always, so the grid doesn't move when he comes and goes.
+    var catLane = false
 }
