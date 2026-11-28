@@ -91,6 +91,9 @@ targets:
         PurrgetsAppGroup: $(PURRGETS_APP_GROUP)
         NSCalendarsFullAccessUsageDescription: Purrgets reads your calendar so you can turn an event into a countdown.
         ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes: [instagram-stories]
+        # Meta app id for Instagram Story sharing (developers.facebook.com, app "Purrgets"). Empty hides the button.
+        MetaAppID: "3034712840197365"
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo

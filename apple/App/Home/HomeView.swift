@@ -222,6 +222,7 @@ struct HomeView: View {
                 Label("Duplicate", systemImage: "plus.square.on.square")
             }
             ShareCardButton(content: content, size: size)
+            InstagramStoryButton(content: content, size: size)
             Divider()
             Button(role: .destructive) { deleting = tracker } label: {
                 Label("Delete", systemImage: "trash")
