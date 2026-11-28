@@ -420,6 +420,11 @@ struct HomeView: View {
             CardShare.present(store.content(for: first, size: .small), size: .small)
         }
         #endif
+        #if os(iOS)
+        if arguments.contains("--render-share-shot") {
+            ShareShotArt.render(store: store, to: FileManager.default.temporaryDirectory)
+        }
+        #endif
         if arguments.contains("--render-event") {
             EventArt.render(store: store, to: FileManager.default.temporaryDirectory)
         }
