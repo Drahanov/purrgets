@@ -12,16 +12,26 @@ struct TrackerEntity: AppEntity {
     static var defaultQuery = TrackerQuery()
 
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)") }
+
+    /// Stand-in shown before a tracker is picked. Not in the options list.
+    static let choose = TrackerEntity(id: "choose", title: "Choose")
 }
 
 /// The options list in "Edit Widget": read from trackers.json through Kotlin.
 struct TrackerQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [TrackerEntity] {
-        try await all().filter { identifiers.contains($0.id) }
+        try await ([TrackerEntity.choose] + all()).filter { identifiers.contains($0.id) }
     }
 
     func suggestedEntities() async throws -> [TrackerEntity] {
         try await all()
+    }
+
+    /// iOS shows "Tracker   Tracker" while nothing is picked and the empty text can't be changed.
+    /// So a new widget starts on a stand-in "Choose" entry: the row reads "Tracker   Choose".
+    /// Its id matches no tracker, so the widget still shows "pick a tracker".
+    func defaultResult() async -> TrackerEntity? {
+        .choose
     }
 
     private func all() async throws -> [TrackerEntity] {
