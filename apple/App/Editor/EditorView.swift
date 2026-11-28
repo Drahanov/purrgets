@@ -181,32 +181,64 @@ struct EditorView: View {
         .motion(Motion.gentle, value: model.draft.period)
     }
 
+    /// Looks like a field on purpose: a "Name" label, a white box with a border, grey hint text
+    /// and a pencil. Testers read the old big bold title as a heading and never tapped it.
     private var titleSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TextField("Name it", text: $model.draft.title)
-                .font(.rounded(28, .black))
-                .foregroundStyle(Palette.ink)
-                .textFieldStyle(.plain)
-                .focused($titleFocused)
-                .submitLabel(.done)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
-                .background(.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .stroke(Palette.tangerine, lineWidth: model.titleMissing ? 2.5 : 0)
+        EditorSection(title: "Name") {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    TextField("Name", text: $model.draft.title,
+                              prompt: Text("e.g. Christmas").foregroundStyle(Palette.ink.opacity(0.3)))
+                        .font(.rounded(20, .heavy))
+                        .foregroundStyle(Palette.ink)
+                        .textFieldStyle(.plain)
+                        .focused($titleFocused)
+                        .submitLabel(.done)
+                    // Pencil opens the keyboard; while typing it clears the name instead.
+                    Button {
+                        if titleFocused && !model.draft.title.isEmpty { model.draft.title = "" } else { titleFocused = true }
+                    } label: {
+                        Image(systemName: titleFocused && !model.draft.title.isEmpty ? "xmark.circle.fill" : "pencil")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(Palette.ink.opacity(titleFocused ? 0.35 : 0.55))
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(titleFocused && !model.draft.title.isEmpty ? "Clear name" : "Edit name")
                 }
+                .padding(.leading, 14)
+                .padding(.trailing, 6)
+                .padding(.vertical, 8)
+                .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(model.titleMissing ? Palette.tangerine : Palette.ink.opacity(titleFocused ? 0.45 : 0.15),
+                                lineWidth: model.titleMissing ? 2.5 : 1.5)
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { titleFocused = true }
                 .shake(titleShakes)
-            if model.titleMissing {
-                Label("Give it a name", systemImage: "exclamationmark.circle.fill")
-                    .font(.rounded(13, .heavy))
-                    .foregroundStyle(Palette.tangerine)
-                    .padding(.leading, 8)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                if model.titleMissing {
+                    Label("Give it a name", systemImage: "exclamationmark.circle.fill")
+                        .font(.rounded(13, .heavy))
+                        .foregroundStyle(Palette.tangerine)
+                        .padding(.leading, 4)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
             }
         }
         .motion(Motion.snappy, value: model.titleMissing)
+        .motion(Motion.snappy, value: titleFocused)
         .id("title")
+        .task {
+            // A brand-new blank tracker starts with the keyboard up: the name comes first.
+            // Templates and edits already have a name, so they don't.
+            guard model.isNew, model.draft.title.isEmpty else { return }
+            try? await Task.sleep(for: .milliseconds(450))
+            titleFocused = true
+        }
     }
 
     @ViewBuilder private var dateSection: some View {
