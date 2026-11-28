@@ -27,6 +27,12 @@ struct HomeView: View {
     @AppStorage("hideWidgetGuide") private var hideGuide = false
     /// The pull-the-cat intro has been seen (or skipped). Existing users never get it.
     @AppStorage("seenIntro") private var seenIntro = false
+    /// Joe's "hold a card to share it" tip has been shown (it's shown once).
+    @AppStorage("seenShareTip") private var seenShareTip = false
+    @State private var shareTip = false
+    #if DEBUG
+    @State private var debugBigDay = false
+    #endif
 
     @State private var editor: EditorRequest?
     @State private var sheet: HomeSheet?
@@ -64,6 +70,11 @@ struct HomeView: View {
                         if store.trackers.isEmpty {
                             emptyShelf
                         } else {
+                            if shareTip {
+                                ShareTip { withAnimation(Motion.snappy) { shareTip = false } }
+                                    .frame(maxWidth: 420, alignment: .leading)
+                                    .transition(.scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity))
+                            }
                             grid
                         }
                     }
@@ -146,6 +157,9 @@ struct HomeView: View {
         ) {
             Button("OK", role: .cancel) {}
         }
+        .onChange(of: editor?.id) { _, id in
+            if id != nil { shareTip = false }
+        }
         .onChange(of: deleting?.id) { _, id in
             if id != nil { Task { await store.refreshWidgetCounts() } }
         }
@@ -154,6 +168,7 @@ struct HomeView: View {
             if !store.trackers.isEmpty { seenIntro = true }
             announceOccasion()
             await runLaunchArguments()
+            offerShareTip()
         }
         .onOpenURL { url in
             Task { await openLink(url) }
@@ -163,6 +178,7 @@ struct HomeView: View {
                 Task {
                     await store.load()
                     announceOccasion()
+                    offerShareTip()
                 }
             }
         }
@@ -212,6 +228,7 @@ struct HomeView: View {
             LiveCard(content: content, size: size, index: index)
         }
         .buttonStyle(SquishStyle(scale: 0.96))
+        .modifier(HoldDemo(active: shareTip && index == 0))
         .hoverLift()
         .zoomSource(tracker.id, in: zoom)
         .contextMenu {
@@ -227,9 +244,32 @@ struct HomeView: View {
                 Label("Delete", systemImage: "trash")
             }
         }
+        // Outside the card's clip and its long-press preview, half over the bottom edge.
+        .overlay(alignment: .bottom) {
+            // A big day: the card offers to share it, for that day only.
+            if let day = bigDay(content, index: index) {
+                BigDayBadge(title: day, content: content, size: size)
+                    .offset(y: 13)
+            }
+        }
         .cardSpan(size)
         .arrive(index)
         .transition(.scale(scale: 0.6).combined(with: .opacity))
+    }
+
+    private func bigDay(_ content: WidgetContent, index: Int) -> String? {
+        #if DEBUG
+        if debugBigDay, index == 0 { return content.bigDay ?? "100 days to go" }
+        #endif
+        return content.bigDay
+    }
+
+    /// Joe's share tip, once: on a later open than the one where the first widget was made
+    /// (that one already has the Home Screen guide), and never over something else.
+    private func offerShareTip() {
+        guard !seenShareTip, seenIntro, !store.trackers.isEmpty, editor == nil, sheet == nil, guide == nil else { return }
+        seenShareTip = true
+        withAnimation(Motion.bouncy.delay(0.6)) { shareTip = true }
     }
 
     // MARK: Navigation
@@ -376,6 +416,8 @@ struct HomeView: View {
             #endif
         }
         if arguments.contains("--menu") { menuOpen = true }
+        if arguments.contains("--share-tip") { seenShareTip = false }
+        if arguments.contains("--big-day") { debugBigDay = true }
         if arguments.contains("--intro") { seenIntro = false }
         if arguments.contains("--cat-show-off") { CatShow.isOn = false; WidgetCenter.shared.reloadAllTimelines() }
         if arguments.contains("--cat-show-on") { CatShow.isOn = true; WidgetCenter.shared.reloadAllTimelines() }

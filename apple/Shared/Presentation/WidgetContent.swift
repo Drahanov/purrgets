@@ -52,6 +52,9 @@ struct WidgetContent: Equatable {
     var occasion: CardOccasion?
     /// Which of the occasion's looks (index into `CardOccasion.looks`), picked per tracker by SeasonalThemes.
     var decorationStyle = 0
+    /// A day worth sharing, as a short line ("100 days to go", "1 year!"); nil on ordinary days.
+    /// Only the app shows it, as a share button on the card.
+    var bigDay: String?
 }
 
 /// Occasions the cards dress up for. Art for each: `OccasionDecoration` and `outfit`.

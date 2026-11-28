@@ -38,6 +38,8 @@ data class TrackerState(
     val cameo: Cameo?,
     /** The occasion on today; every card dresses up for it unless the app's switch is off. */
     val occasion: Occasion? = null,
+    /** A day worth sharing (100 days to go, a year since…); null on ordinary days. */
+    val bigDay: BigDay? = null,
 )
 
 sealed interface TrackerValue {
@@ -76,7 +78,8 @@ class TrackerEngine {
         }
         val cameo = if (tracker.showsCameos) CameoSchedule.cameo(tracker.id, at, isMilestoneDay(tracker, today, zone)) else null
         val occasion = OccasionCalendar.on(today)
-        return TrackerState(tracker, at, value, dots, cameo, occasion)
+        val bigDay = BigDays.on(tracker, value, today, zone)
+        return TrackerState(tracker, at, value, dots, cameo, occasion, bigDay)
     }
 
     /** 100 days left, 1 week left, tomorrow, halfway; or a time-since milestone. */

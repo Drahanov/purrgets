@@ -37,6 +37,7 @@ extension WidgetContent {
             self.init(tracker.title, theme, "\(value.percent)", "%", caption, value.fraction, style, cameo)
         }
         catLane = tracker.appearance.cameos
+        bigDay = state.bigDay.flatMap(Self.bigDayLine)
         // Seasonal decorations are app-wide: every card follows the occasion unless Settings turns them off.
         if SeasonalThemes.isOn, let occasion = state.occasion.flatMap(CardOccasion.init) {
             self.occasion = occasion
@@ -54,6 +55,18 @@ extension WidgetContent {
             fraction: fraction, style: style, cameo: cameo, countdownTarget: nil,
             inline: "\(title) · \(inlineValue)"
         )
+    }
+
+    private static func bigDayLine(_ day: BigDay) -> String? {
+        switch day {
+        case is BigDayToday: return "It's the day!"
+        case is BigDayTomorrow: return "Tomorrow!"
+        case is BigDayHalfway: return "Halfway there"
+        case let left as BigDayDaysLeft: return left.days == 7 ? "1 week to go" : "\(left.days) days to go"
+        case let since as BigDayDaysSince: return since.days == 7 ? "1 week!" : "\(since.days) days!"
+        case let years as BigDayYearsSince: return years.years == 1 ? "1 year!" : "\(years.years) years!"
+        default: return nil
+        }
     }
 
     private static func style(of kind: TrackerKind, state: TrackerState) -> Style {
