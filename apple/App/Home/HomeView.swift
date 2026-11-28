@@ -33,6 +33,8 @@ struct HomeView: View {
     @State private var guide: GuideRequest?
     /// Opened once the sheet or editor on screen has gone (SwiftUI shows one at a time).
     @State private var nextEditor: EditorRequest?
+    /// Mac: a new tracker is made in a panel that slides in from the window's right edge.
+    @State private var createPanel: EditorRequest?
     /// A sheet to open once the current one has gone (the announcement's "Turn it off in Settings").
     @State private var nextSheet: HomeSheet?
     @State private var nextGuide: GuideRequest?
@@ -89,6 +91,24 @@ struct HomeView: View {
                 .transition(.opacity)
                 .zIndex(10)
             }
+
+            #if os(macOS)
+            if let request = createPanel {
+                // The trackers stay in view, a little dimmed, while the panel is open.
+                Color.black.opacity(0.12)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .zIndex(8)
+                MacCreatePanel(store: store, request: request) { saved in
+                    withAnimation(.spring(duration: 0.4, bounce: 0)) { createPanel = nil }
+                    if saved, !hideGuide { nextGuide = GuideRequest(id: request.id); showNextGuide() }
+                }
+                .id(request.id)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .transition(.move(edge: .trailing))
+                .zIndex(9)
+            }
+            #endif
         }
         .background(Palette.paper.ignoresSafeArea())
         .cover(item: $editor, onDismiss: showNextGuide) { request in
@@ -161,14 +181,8 @@ struct HomeView: View {
         // .id: every request is a fresh editor. Without it SwiftUI kept the last one's state,
         // so an unsaved draft came back (on its last step) the next time you tapped +.
         #if os(macOS)
-        Group {
-            if request.trackerID == nil {
-                MacCreateView(store: store, request: request, finish: finish)
-            } else {
-                MacEditorView(store: store, request: request, finish: finish)
-            }
-        }
-        .id(request.id)
+        MacEditorView(store: store, request: request, finish: finish)
+            .id(request.id)
         #else
         EditorView(store: store, request: request, finish: finish)
             .id(request.id)
@@ -238,7 +252,14 @@ struct HomeView: View {
     }
 
     private func open(_ draft: EditorDraft, trackerID: String? = nil, from source: String) {
-        editor = EditorRequest(draft: draft, trackerID: trackerID, sourceID: source)
+        let request = EditorRequest(draft: draft, trackerID: trackerID, sourceID: source)
+        #if os(macOS)
+        if trackerID == nil {
+            withAnimation(.spring(duration: 0.45, bounce: 0.1)) { createPanel = request }
+            return
+        }
+        #endif
+        editor = request
     }
 
     /// A widget tap: open that tracker in the editor.

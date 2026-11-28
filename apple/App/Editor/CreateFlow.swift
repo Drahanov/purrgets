@@ -16,6 +16,10 @@ struct CreateFlow: View {
     @FocusState private var nameFocused: Bool
     /// "See it as" on the last step; nil shows the size that suits the style.
     @State private var seeAs: CardSize?
+    /// Short screens (small iPhones, a low Mac window): a smaller card and question.
+    @State private var compact = false
+    /// The steps' content goes on below the visible part.
+    @State private var more = false
     /// After Save: the card takes the stage, paws burst out, Joe lands, then the editor closes.
     @State private var celebrating = false
     /// 0 nothing yet · 1 the card arrives · 2 Joe arrives · 3 everything settles.
@@ -49,14 +53,18 @@ struct CreateFlow: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 4)
 
+            // Card, question and answer scroll when the screen (or the Mac window) is too short;
+            // Back / Next stay pinned at the bottom.
+            ScrollView {
+            VStack(spacing: 0) {
             hero
                 .matchedGeometryEffect(id: "card", in: cardSpace)
-                .frame(height: 210)
-                .padding(.top, 14)
+                .frame(height: compact ? 160 : 210)
+                .padding(.top, compact ? 8 : 14)
 
             VStack(spacing: 8) {
                 Text(question)
-                    .font(.rounded(28, .black))
+                    .font(.rounded(compact ? 24 : 28, .black))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(hint)
@@ -73,13 +81,29 @@ struct CreateFlow: View {
 
             answer
                 .padding(.horizontal, 24)
-                .padding(.top, 22)
-                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, compact ? 16 : 22)
+                .padding(.bottom, 16)
                 .id("a\(step.rawValue)")
                 .transition(slide)
+            }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self, of: { $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height > 4 }) { _, more in self.more = more }
+            // When more is below, the last line fades out instead of being cut by the buttons.
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [Palette.paper.opacity(0), Palette.paper], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 36)
+                    .opacity(more ? 1 : 0)
+                    .allowsHitTesting(false)
+                    .animation(.easeOut(duration: 0.2), value: more)
+            }
 
             buttons
+                .padding(.top, 8)
         }
+        .onGeometryChange(for: Bool.self, of: { $0.size.height < 720 }) { compact = $0 }
         .foregroundStyle(Palette.ink)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
@@ -147,6 +171,7 @@ struct CreateFlow: View {
     private func card(for look: EditorDraft.Look, at date: Date? = nil) -> some View {
         let size = (step == .colour || step == .joe ? seeAs : nil) ?? Self.size(for: look)
         let frame = size.previewSize
+        let shrink: CGFloat = compact ? 0.74 : 1
         var content = model.content(look: look, size: size)
         if let date, content.cameo != nil {
             let tick = Int(date.timeIntervalSinceReferenceDate / 2.2)
@@ -158,12 +183,14 @@ struct CreateFlow: View {
                 // Lock Screen widgets are drawn in white, so they sit on a dark wallpaper here.
                 LiveCard(content: content, size: size)
                     .frame(width: frame.width, height: frame.height)
-                    .scaleEffect(1.5)
-                    .frame(width: 300, height: 150)
+                    .scaleEffect(1.5 * shrink)
+                    .frame(width: 300 * shrink, height: 150 * shrink)
                     .background(Color(white: 0.14), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
             } else {
                 LiveCard(content: content, size: size)
                     .frame(width: frame.width, height: frame.height)
+                    .scaleEffect(shrink)
+                    .frame(width: frame.width * shrink, height: frame.height * shrink)
                     .shadow(color: Palette.ink.opacity(0.12), radius: 14, y: 8)
             }
         }
@@ -538,7 +565,24 @@ private struct Hints<Content: View>: View {
                     .font(.rounded(13, .heavy))
                     .foregroundStyle(Palette.ink.opacity(0.45))
             }
-            WrapLayout(spacing: 8) { content }
+            // One line, never a half-hidden second one: centred when it fits, otherwise it slides
+            // sideways with soft edges so it reads as "more this way".
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { content }
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) { content }
+                        .padding(.horizontal, 24)
+                }
+                .scrollIndicators(.hidden)
+                .padding(.horizontal, -24)
+                .mask {
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 24)
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 36)
+                    }
+                }
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -657,6 +701,7 @@ private struct HomeScreenArrival: View {
     var beat: Int
 
     private static let screen = CGSize(width: 300, height: 600)
+    @State private var fit: CGFloat = 1
     private static let columns = 4
     private static let icon: CGFloat = 54
     private static let side: CGFloat = 24
@@ -696,7 +741,10 @@ private struct HomeScreenArrival: View {
             RoundedRectangle(cornerRadius: 48, style: .continuous).stroke(Palette.ink, lineWidth: 8)
         }
         .scaleEffect(beat == 0 ? 1.08 : 1)
+        // Fits short screens and low Mac windows: the phone shrinks rather than gets cut off.
+        .scaleEffect(fit)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self, of: { min(1, ($0.size.height - 40) / Self.screen.height, ($0.size.width - 40) / Self.screen.width) }) { fit = max($0, 0.5) }
     }
 
     /// Icons fill the free cells in order, so taking cells pushes them along (and the last ones off).

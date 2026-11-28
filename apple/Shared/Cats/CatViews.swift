@@ -41,8 +41,10 @@ struct CameoView: View {
                     case .paws:
                         // Hanging upside down from the top edge.
                         let size = fitted(.peek, width: head * 1.6)
+                        // No outfit upside down: a hanging hat reads as a red blob.
                         tappable(art(.peek, flipped: true)
                             .frame(width: size.width, height: size.height)
+                            .environment(\.catOutfit, nil)
                             .rotationEffect(.degrees(180)))
                             .position(x: w - size.width * 0.55, y: size.height * 0.5 - size.height * 0.15)
                     case .tail:
