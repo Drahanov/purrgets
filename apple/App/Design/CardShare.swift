@@ -8,9 +8,44 @@ import UIKit
 /// A tracker as a picture to send: the card as a sticker (no backdrop), Joe along for the ride,
 /// a small "Made with Purrgets" tag under it.
 enum CardShare {
+    /// What the person picked on the share screen.
+    struct Options: Equatable {
+        /// Joe's pose on the picture; nil leaves him out.
+        var pose: WidgetContent.Cameo.Pose?
+        /// The small "Made with Purrgets" tag under the card.
+        var credit = true
+    }
+
+    /// Joe's poses that suit this card: Dots only gets the narrow ones that keep off the dots,
+    /// the long cat none (it already is Joe).
+    static func poses(for style: WidgetContent.Style) -> [WidgetContent.Cameo.Pose] {
+        switch style {
+        case .longCat: []
+        case .dots: [.hang, .tail, .tall]
+        default: [.paws, .tail, .hang, .walk, .tall]
+        }
+    }
+
+    /// The pose a share starts on: the one on the card now if it fits, otherwise the first that does.
+    static func defaultOptions(for content: WidgetContent) -> Options {
+        let poses = poses(for: content.style)
+        let current = content.cameo?.pose
+        return Options(pose: poses.contains { $0 == current } ? current : poses.first)
+    }
+
+    /// The card with the picked Joe on it.
+    static func card(_ content: WidgetContent, pose: WidgetContent.Cameo.Pose?) -> WidgetContent {
+        var card = content
+        card.cameo = pose.map { .init(pose: $0) }
+        // Dots make room for Joe only while he's there.
+        if case .dots = card.style { card.catLane = pose != nil }
+        return card
+    }
+
     /// The card drawn for sharing as a transparent PNG, at 3× so it stays sharp in chats.
-    @MainActor static func png(_ content: WidgetContent, size: CardSize) -> Data? {
-        let renderer = ImageRenderer(content: Sticker(content: withJoe(content), size: size))
+    @MainActor static func png(_ content: WidgetContent, size: CardSize, options: Options? = nil) -> Data? {
+        let options = options ?? defaultOptions(for: content)
+        let renderer = ImageRenderer(content: Sticker(content: card(content, pose: options.pose), size: size, credit: options.credit))
         renderer.scale = 3
         renderer.isOpaque = false
         guard let cgImage = renderer.cgImage else { return nil }
@@ -22,8 +57,8 @@ enum CardShare {
     }
 
     /// The picture as a real file: chat apps like Telegram only take files or images, not loose data.
-    @MainActor static func file(_ content: WidgetContent, size: CardSize) throws -> URL {
-        guard let data = png(content, size: size) else { throw CocoaError(.fileWriteUnknown) }
+    @MainActor static func file(_ content: WidgetContent, size: CardSize, options: Options? = nil) throws -> URL {
+        guard let data = png(content, size: size, options: options) else { throw CocoaError(.fileWriteUnknown) }
         let folder = FileManager.default.temporaryDirectory.appending(path: "Share", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: "\(fileName(content.title)).png")
@@ -37,18 +72,11 @@ enum CardShare {
         return cleaned.isEmpty ? "Purrgets" : String(cleaned.prefix(60))
     }
 
-    /// Joe always comes along in a shared picture (unless he's switched off or the card is the long cat).
-    private static func withJoe(_ content: WidgetContent) -> WidgetContent {
-        var card = content
-        if card.cameo == nil, card.style != .longCat, card.catLane || card.style == .number {
-            card.cameo = .init(pose: .paws)
-        }
-        return card
-    }
-
-    private struct Sticker: View {
+    /// The picture itself; the share screen shows this same view as its preview.
+    struct Sticker: View {
         var content: WidgetContent
         var size: CardSize
+        var credit = true
 
         var body: some View {
             let frame = size.previewSize
@@ -61,7 +89,7 @@ enum CardShare {
                     // One layer first, or the shadow lands behind every word on the card.
                     .compositingGroup()
                     .shadow(color: .black.opacity(0.18), radius: 14, y: 8)
-                MadeWith()
+                if credit { MadeWith() }
             }
             // Room for the shadow; everything around the card stays see-through.
             .padding(.horizontal, 26)
@@ -94,16 +122,25 @@ enum CardShare {
 
 #if os(iOS)
 extension CardShare {
-    /// The system share sheet with the picture as a file, plus "Instagram Story" when that's possible.
+    /// The share screen: pick Joe and the tag, then Instagram Story or the system share sheet.
     @MainActor static func present(_ content: WidgetContent, size: CardSize) {
-        guard let url = try? file(content, size: size) else { return }
-        var extra: [UIActivity] = []
-        if InstagramStory.isAvailable { extra.append(InstagramStoryActivity(content: content, size: size)) }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: extra)
+        let studio = UIHostingController(rootView: ShareStudio(content: content, size: size))
+        studio.view.backgroundColor = UIColor(Palette.paper)
+        studio.sheetPresentationController?.prefersGrabberVisible = true
         // A context menu is still closing when this is tapped; wait for it before presenting.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            topController()?.present(sheet, animated: true)
+            topController()?.present(studio, animated: true)
         }
+    }
+
+    /// The system share sheet with the picture as a file. `done` runs when something was sent.
+    @MainActor static func shareSheet(_ content: WidgetContent, size: CardSize, options: Options, done: @escaping () -> Void) {
+        guard let url = try? file(content, size: size, options: options) else { return }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.completionWithItemsHandler = { _, completed, _, _ in
+            if completed { done() }
+        }
+        topController()?.present(sheet, animated: true)
     }
 
     @MainActor static func topController() -> UIViewController? {
@@ -130,11 +167,15 @@ enum InstagramStory {
     }
 
     @MainActor static var isAvailable: Bool {
-        shareURL.map(UIApplication.shared.canOpenURL) ?? false
+        #if DEBUG
+        // Screenshots on the simulator, which has no Instagram.
+        if ProcessInfo.processInfo.arguments.contains("--fake-instagram") { return true }
+        #endif
+        return shareURL.map(UIApplication.shared.canOpenURL) ?? false
     }
 
-    @MainActor static func post(_ content: WidgetContent, size: CardSize) {
-        guard let url = shareURL, let sticker = CardShare.png(content, size: size) else { return }
+    @MainActor static func post(_ content: WidgetContent, size: CardSize, options: CardShare.Options) {
+        guard let url = shareURL, let sticker = CardShare.png(content, size: size, options: options) else { return }
         let top = UIColor(content.theme.background)
         let item: [String: Any] = [
             "com.instagram.sharedSticker.stickerImage": sticker,
@@ -143,31 +184,6 @@ enum InstagramStory {
         ]
         UIPasteboard.general.setItems([item], options: [.expirationDate: Date().addingTimeInterval(5 * 60)])
         UIApplication.shared.open(url)
-    }
-}
-
-/// "Instagram Story" inside the share sheet.
-private final class InstagramStoryActivity: UIActivity {
-    let content: WidgetContent
-    let size: CardSize
-
-    init(content: WidgetContent, size: CardSize) {
-        self.content = content
-        self.size = size
-    }
-
-    override class var activityCategory: UIActivity.Category { .share }
-    override var activityType: UIActivity.ActivityType? { .init("com.drahanov.purrgets.instagram-story") }
-    override var activityTitle: String? { "Instagram Story" }
-    override var activityImage: UIImage? { UIImage(systemName: "camera.circle") }
-    override func canPerform(withActivityItems activityItems: [Any]) -> Bool { true }
-
-    override func perform() {
-        let content = content, size = size
-        Task { @MainActor in
-            InstagramStory.post(content, size: size)
-        }
-        activityDidFinish(true)
     }
 }
 
@@ -212,22 +228,6 @@ struct ShareCardButton: View {
         #else
         ShareLink(item: CardPicture(content: content, size: size), preview: SharePreview(content.title)) {
             Label("Share image", systemImage: "square.and.arrow.up")
-        }
-        #endif
-    }
-}
-
-/// "Instagram Story" right in the menu, so people see it's there. Only when Instagram is installed.
-struct InstagramStoryButton: View {
-    var content: WidgetContent
-    var size: CardSize
-
-    var body: some View {
-        #if os(iOS)
-        if InstagramStory.isAvailable {
-            Button { InstagramStory.post(content, size: size) } label: {
-                Label("Instagram Story", systemImage: "camera.circle")
-            }
         }
         #endif
     }

@@ -222,7 +222,6 @@ struct HomeView: View {
                 Label("Duplicate", systemImage: "plus.square.on.square")
             }
             ShareCardButton(content: content, size: size)
-            InstagramStoryButton(content: content, size: size)
             Divider()
             Button(role: .destructive) { deleting = tracker } label: {
                 Label("Delete", systemImage: "trash")
@@ -361,6 +360,11 @@ struct HomeView: View {
                 try? data.write(to: FileManager.default.temporaryDirectory.appending(path: "share.png"))
             }
         }
+        #if os(iOS)
+        if arguments.contains("--share-studio"), let first = store.trackers.first {
+            CardShare.present(store.content(for: first, size: .small), size: .small)
+        }
+        #endif
         if arguments.contains("--render-event") {
             EventArt.render(store: store, to: FileManager.default.temporaryDirectory)
         }
