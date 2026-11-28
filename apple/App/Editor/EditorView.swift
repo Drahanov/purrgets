@@ -27,7 +27,10 @@ struct EditorView: View {
         NavigationStack {
             ScrollViewReader { scroller in
                 Group {
-                    if wide {
+                    if model.isNew {
+                        // New trackers: one question per screen (CreateFlow). Edits: the form.
+                        CreateFlow(model: model, save: { await model.save() }, done: { close(saved: true) })
+                    } else if wide {
                         HStack(spacing: 0) {
                             PreviewStage(model: model)
                                 .frame(width: 420)
@@ -51,7 +54,9 @@ struct EditorView: View {
             }
             .background(Palette.paper.ignoresSafeArea())
             .onGeometryChange(for: Bool.self, of: { $0.size.width > 720 }) { wide = $0 }
-            .safeAreaInset(edge: .bottom) { saveBar }
+            .safeAreaInset(edge: .bottom) {
+                if !model.isNew { saveBar }
+            }
             .navigationTitle(model.isNew ? "New \(model.draft.kind.name.lowercased())" : "Edit")
             .inlineTitle()
             .toolbar {
@@ -185,6 +190,13 @@ struct EditorView: View {
     /// and a pencil. Testers read the old big bold title as a heading and never tapped it.
     private var titleSection: some View {
         EditorSection(title: "Name") {
+            nameField
+        }
+        .id("title")
+    }
+
+    /// The name box on its own: in the form's Name section and on the first create step.
+    private var nameField: some View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     TextField("Name", text: $model.draft.title,
@@ -228,10 +240,8 @@ struct EditorView: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
-        }
         .motion(Motion.snappy, value: model.titleMissing)
         .motion(Motion.snappy, value: titleFocused)
-        .id("title")
         .task {
             // A brand-new blank tracker starts with the keyboard up: the name comes first.
             // Templates and edits already have a name, so they don't.
@@ -263,14 +273,7 @@ struct EditorView: View {
 
     private var saveBar: some View {
         InkButton(title: model.isNew ? "Save" : "Done", systemImage: model.phase == .saved ? "checkmark" : nil) {
-            titleFocused = false
-            Task {
-                guard await model.save() else { return }
-                saveSucceeded += 1
-                // Let the cat land on the card first.
-                try? await Task.sleep(for: .milliseconds(800))
-                close(saved: true)
-            }
+            saveAndClose()
         }
         .disabled(model.phase != .editing)
         .padding(.horizontal, 20)
@@ -284,6 +287,19 @@ struct EditorView: View {
         )
     }
 
+    func saveAndClose() {
+        titleFocused = false
+        Task {
+            guard await model.save() else {
+                return
+            }
+            saveSucceeded += 1
+            // Let the cat land on the card first.
+            try? await Task.sleep(for: .milliseconds(800))
+            close(saved: true)
+        }
+    }
+
     private func close(saved: Bool) {
         finish(saved)
         dismiss()
@@ -292,8 +308,10 @@ struct EditorView: View {
 
 // MARK: - Date
 
-private struct DateControls: View {
+struct DateControls: View {
     @Binding var draft: EditorDraft
+    /// The create flow leaves the exact time for later, in Edit.
+    var showsTime = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -314,9 +332,10 @@ private struct DateControls: View {
             }
             DayScrubber(day: $draft.day)
                 .padding(.horizontal, -18)
+            if showsTime {
             HStack {
                 Toggle(isOn: hasTime) {
-                    Text("Exact time").font(.rounded(15, .heavy))
+                    Text("At a set time").font(.rounded(15, .heavy))
                 }
                 .toggleStyle(.switch)
                 .fixedSize()
@@ -328,6 +347,7 @@ private struct DateControls: View {
                 }
             }
             .motion(Motion.snappy, value: draft.time == nil)
+            }
         }
         .foregroundStyle(Palette.ink)
     }
@@ -355,7 +375,7 @@ private struct DateControls: View {
     }
 }
 
-private struct RangeControls: View {
+struct RangeControls: View {
     @Binding var draft: EditorDraft
     var invalid: Bool
 
@@ -388,6 +408,7 @@ private struct DotOptionsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            optionLabel("Dot shape")
             HStack(spacing: 8) {
                 ForEach(WidgetContent.Dots.Shape.allCases, id: \.self) { shape in
                     Chip(selected: draft.dotShape == shape, action: { draft.dotShape = shape }) {
@@ -397,19 +418,35 @@ private struct DotOptionsView: View {
                 }
                 Spacer(minLength: 0)
             }
+            optionLabel("One dot is")
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(EditorDraft.DotUnit.allCases) { unit in
-                        Chip(selected: draft.dotUnit == unit, action: { draft.dotUnit = unit }) { Text(unit.name) }
+                        Chip(selected: draft.dotUnit == unit, action: { draft.dotUnit = unit }) { Text(unitLabel(unit)) }
                     }
                 }
             }
             .scrollIndicators(.hidden)
+            optionLabel("Dark dots are")
             PillPicker(options: [true, false], selection: $draft.fillPast) { past in
-                Text(past ? "Fill the past" : "Fill what's left")
+                Text(past ? "Time gone" : "Time left")
             }
         }
         .padding(.top, 4)
+    }
+
+    /// Reads on from "One dot is".
+    private func unitLabel(_ unit: EditorDraft.DotUnit) -> String {
+        switch unit {
+        case .auto: "Best fit"
+        case .day: "A day"
+        case .week: "A week"
+        case .month: "A month"
+        }
+    }
+
+    private func optionLabel(_ text: String) -> some View {
+        Text(text).font(.rounded(13, .heavy)).foregroundStyle(Palette.ink.opacity(0.55))
     }
 
     @ViewBuilder private func shapeIcon(_ shape: WidgetContent.Dots.Shape) -> some View {

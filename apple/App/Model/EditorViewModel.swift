@@ -98,6 +98,14 @@ final class EditorViewModel {
         return false
     }
 
+    /// The create flow checks the name before leaving its first step. Returns true when it's fine.
+    func checkTitle() -> Bool {
+        guard draft.isTitleEmpty else { return true }
+        titleMissing = true
+        shakes += 1
+        return false
+    }
+
     var deleteNote: String { store.deleteNote(for: trackerID) }
 
     func refreshWidgetCounts() async {

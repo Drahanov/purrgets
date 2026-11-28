@@ -146,10 +146,14 @@ struct HomeView: View {
 
     /// The phone editor zooms out of its card; the Mac gets a sheet laid out for a pointer.
     @ViewBuilder private func editorScreen(_ request: EditorRequest, finish: @escaping (Bool) -> Void) -> some View {
+        // .id: every request is a fresh editor. Without it SwiftUI kept the last one's state,
+        // so an unsaved draft came back (on its last step) the next time you tapped +.
         #if os(macOS)
         MacEditorView(store: store, request: request, finish: finish)
+            .id(request.id)
         #else
         EditorView(store: store, request: request, finish: finish)
+            .id(request.id)
             .zoomTransition(request.sourceID, in: zoom)
         #endif
     }
