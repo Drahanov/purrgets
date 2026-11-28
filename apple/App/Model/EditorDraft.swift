@@ -42,19 +42,6 @@ struct EditorDraft: Equatable {
     var theme: CardTheme = .tangerine
     /// Cats may visit the card now and then (every style but the long cat).
     var cameos = true
-    /// The card dresses up for occasions (Christmas…). On for new trackers, unless the person
-    /// has turned it off before: then new ones start plain too (see `rememberDecorations`).
-    var decorations = !UserDefaults.standard.bool(forKey: Self.decorationsOffKey)
-
-    /// Which of the occasion's looks (see `CardOccasion.looks`).
-    var decorationStyle = 0
-
-    static let decorationsOffKey = "decorationsOffByDefault"
-
-    /// Saving with decorations off makes it the default for new trackers; on again undoes that.
-    func rememberDecorations() {
-        UserDefaults.standard.set(!decorations, forKey: Self.decorationsOffKey)
-    }
 
     init(kind: Kind = .countdown, today: Date = .now, calendar: Calendar = .current) {
         let start = calendar.startOfDay(for: today)

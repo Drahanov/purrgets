@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import WidgetKit
 
 /// Settings: the cat, widgets help, support and about. A sheet from Home on iPhone,
 /// the Settings window (⌘,) on the Mac.
@@ -15,6 +16,17 @@ struct SettingsView: View {
     @State private var showsGuide = false
     @State private var showsCats = false
     @State private var toast: String?
+    @State private var seasonalOn = SeasonalThemes.isOn
+
+    /// Every widget at once: redraws the app's cards and reloads the widgets.
+    private var seasonal: Binding<Bool> {
+        Binding(get: { seasonalOn }, set: { on in
+            seasonalOn = on
+            SeasonalThemes.isOn = on
+            WidgetCenter.shared.reloadAllTimelines()
+            Task { await store.load() }
+        })
+    }
 
     var body: some View {
         #if os(macOS)
@@ -34,6 +46,9 @@ struct SettingsView: View {
                 }
                 MacFormRow(title: "Show the guide after saving", note: "Right after you add a new tracker.", icon: "sparkles", tint: Palette.marigold) {
                     Toggle("", isOn: .init(get: { !hideGuide }, set: { hideGuide = !$0 })).labelsHidden()
+                }
+                MacFormRow(title: "Seasonal themes", note: "Widgets dress up for the holidays and more.", icon: "snowflake", tint: Palette.marigold) {
+                    Toggle("", isOn: seasonal).labelsHidden()
                 }
             }
             Section("Mr Joe Long") {
@@ -106,6 +121,8 @@ struct SettingsView: View {
                         }
                         divider
                         toggleRow("Show the guide after saving", icon: "sparkles", tint: Palette.marigold, isOn: .init(get: { !hideGuide }, set: { hideGuide = !$0 }))
+                        divider
+                        toggleRow("Seasonal themes", icon: "snowflake", tint: Palette.marigold, isOn: seasonal)
                     }
 
                     group("Support", index: 2) {

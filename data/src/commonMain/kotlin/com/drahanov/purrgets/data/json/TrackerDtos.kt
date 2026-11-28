@@ -83,6 +83,7 @@ enum class DotShapeDto {
 data class AppearanceDto(
     val theme: ThemeDto = ThemeDto.Tangerine,
     val cameos: Boolean = true,
+    // Written by 1.1 betas when decorations were per tracker; read and ignored now.
     val decorations: Boolean = true,
     val decorationStyle: Int = 0,
 )

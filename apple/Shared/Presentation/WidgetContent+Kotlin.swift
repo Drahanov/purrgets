@@ -37,8 +37,11 @@ extension WidgetContent {
             self.init(tracker.title, theme, "\(value.percent)", "%", caption, value.fraction, style, cameo)
         }
         catLane = tracker.appearance.cameos
-        occasion = state.occasion.flatMap(CardOccasion.init)
-        decorationStyle = Int(tracker.appearance.decorationStyle)
+        // Seasonal decorations are app-wide: every card follows the occasion unless Settings turns them off.
+        if SeasonalThemes.isOn, let occasion = state.occasion.flatMap(CardOccasion.init) {
+            self.occasion = occasion
+            decorationStyle = SeasonalThemes.look(for: tracker.id, count: occasion.looks.count)
+        }
     }
 
     private init(

@@ -36,7 +36,7 @@ data class TrackerState(
     val dots: DotGrid?,
     /** Only while a cat is visiting. */
     val cameo: Cameo?,
-    /** The occasion the card is dressed up for, when its decorations are on. */
+    /** The occasion on today; every card dresses up for it unless the app's switch is off. */
     val occasion: Occasion? = null,
 )
 
@@ -75,7 +75,7 @@ class TrackerEngine {
             }
         }
         val cameo = if (tracker.showsCameos) CameoSchedule.cameo(tracker.id, at, isMilestoneDay(tracker, today, zone)) else null
-        val occasion = if (tracker.appearance.decorations) OccasionCalendar.on(today) else null
+        val occasion = OccasionCalendar.on(today)
         return TrackerState(tracker, at, value, dots, cameo, occasion)
     }
 

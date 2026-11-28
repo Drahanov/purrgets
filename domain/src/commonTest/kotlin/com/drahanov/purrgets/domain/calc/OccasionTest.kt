@@ -14,20 +14,21 @@ import kotlin.test.assertNull
 
 class OccasionTest {
     @Test
-    fun christmasRunsFromLateNovemberToBoxingDay() {
+    fun theHolidaysRunFromLateNovemberToMidJanuary() {
         assertNull(OccasionCalendar.on(date("2026-11-19")))
         assertEquals(Occasion.Christmas, OccasionCalendar.on(date("2026-11-20")))
-        assertEquals(Occasion.Christmas, OccasionCalendar.on(date("2026-12-26")))
-        assertNull(OccasionCalendar.on(date("2026-12-27")))
+        assertEquals(Occasion.Christmas, OccasionCalendar.on(date("2026-12-31")))
+        assertEquals(Occasion.Christmas, OccasionCalendar.on(date("2027-01-01")))
+        assertEquals(Occasion.Christmas, OccasionCalendar.on(date("2027-01-14")))
+        assertNull(OccasionCalendar.on(date("2027-01-15")))
+        assertNull(OccasionCalendar.on(date("2027-07-01")))
     }
 
     @Test
-    fun cardsWithDecorationsOffStayPlain() {
+    fun everyCardFollowsTheOccasion() {
+        val trip = tracker(TrackerKind.Countdown(Moment(date("2027-02-15")), CountdownStyle.Number))
         val engine = TrackerEngine()
-        val trip = tracker(TrackerKind.Countdown(Moment(date("2027-01-15")), CountdownStyle.Number))
-        val at = at("2026-12-10T12:00")
-        assertEquals(Occasion.Christmas, engine.state(trip, at, Kyiv, DotLimits.SMALL).occasion)
-        val plain = trip.copy(appearance = trip.appearance.copy(decorations = false))
-        assertNull(engine.state(plain, at, Kyiv, DotLimits.SMALL).occasion)
+        assertEquals(Occasion.Christmas, engine.state(trip, at("2026-12-10T12:00"), Kyiv, DotLimits.SMALL).occasion)
+        assertNull(engine.state(trip, at("2027-02-01T12:00"), Kyiv, DotLimits.SMALL).occasion)
     }
 }

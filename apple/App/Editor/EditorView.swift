@@ -64,6 +64,13 @@ struct EditorView: View {
                     Button { close(saved: false) } label: { Image(systemName: "xmark") }
                         .accessibilityLabel("Close")
                 }
+                if !model.isNew {
+                    ToolbarItem(placement: .primaryAction) {
+                        ShareCardButton(content: model.content(size: model.previewSize.isAccessory ? .small : model.previewSize),
+                                        size: model.previewSize.isAccessory ? .small : model.previewSize)
+                            .labelStyle(.iconOnly)
+                    }
+                }
             }
             .confirmationDialog("Delete “\(model.draft.title)”?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
@@ -168,8 +175,6 @@ struct EditorView: View {
                 .arrive(4)
             EditorSection(title: "Colour") {
                 ThemeSwatches(theme: $model.draft.theme)
-                DecorationPicker(model: model)
-                    .padding(.top, 6)
             }
             .arrive(5)
             if !model.isNew {

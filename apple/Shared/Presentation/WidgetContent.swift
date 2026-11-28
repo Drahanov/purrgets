@@ -50,7 +50,7 @@ struct WidgetContent: Equatable {
     var catLane = false
     /// The occasion the card is dressed up for (its decoration, and what Joe wears).
     var occasion: CardOccasion?
-    /// Which of the occasion's looks (index into `CardOccasion.looks`).
+    /// Which of the occasion's looks (index into `CardOccasion.looks`), picked per tracker by SeasonalThemes.
     var decorationStyle = 0
 }
 

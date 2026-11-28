@@ -9,7 +9,7 @@ import kotlinx.datetime.Month
  */
 enum class Occasion { Christmas }
 
-/** Which occasion is on, by date. Cards with decorations on show it; nobody picks it by hand. */
+/** Which occasion is on, by date. Every card shows it (the app can switch them all off); nobody picks it. */
 object OccasionCalendar {
 
     /** The occasion on [date], if any. When windows overlap, the shortest one wins: it's the more specific. */
@@ -21,7 +21,11 @@ object OccasionCalendar {
 
     private data class Window(val occasion: Occasion, val range: ClosedRange<LocalDate>)
 
-    private fun windows(year: Int): List<Window> = listOf(
-        Window(Occasion.Christmas, LocalDate(year, Month.NOVEMBER, 20)..LocalDate(year, Month.DECEMBER, 26)),
-    )
+    /** Windows touching [year], including ones that started the year before (the holidays run into January). */
+    private fun windows(year: Int): List<Window> = listOf(year - 1, year).flatMap { start ->
+        listOf(
+            // The holidays: Christmas through New Year.
+            Window(Occasion.Christmas, LocalDate(start, Month.NOVEMBER, 20)..LocalDate(start + 1, Month.JANUARY, 14)),
+        )
+    }
 }

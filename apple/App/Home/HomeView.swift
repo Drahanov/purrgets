@@ -11,7 +11,7 @@ struct EditorRequest: Identifiable {
 }
 
 enum HomeSheet: String, Identifiable {
-    case library, calendar, cats, settings
+    case library, calendar, cats, settings, occasion
     var id: Self { self }
 }
 
@@ -33,6 +33,8 @@ struct HomeView: View {
     @State private var guide: GuideRequest?
     /// Opened once the sheet or editor on screen has gone (SwiftUI shows one at a time).
     @State private var nextEditor: EditorRequest?
+    /// A sheet to open once the current one has gone (the announcement's "Turn it off in Settings").
+    @State private var nextSheet: HomeSheet?
     @State private var nextGuide: GuideRequest?
     @State private var menuOpen = false
     @State private var deleting: Tracker?
@@ -100,6 +102,10 @@ struct HomeView: View {
             case .calendar: CalendarImportView(pick: pickFromSheet)
             case .cats: CatShowView()
             case .settings: SettingsView()
+            case .occasion:
+                if let occasion = SeasonalThemes.occasion() {
+                    OccasionAnnouncement(occasion: occasion) { openSettingsNext() }
+                }
             }
         }
         .sheet(item: $guide) { _ in
@@ -126,13 +132,19 @@ struct HomeView: View {
         .task {
             await store.load()
             if !store.trackers.isEmpty { seenIntro = true }
+            announceOccasion()
             await runLaunchArguments()
         }
         .onOpenURL { url in
             Task { await openLink(url) }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await store.load() } }
+            if phase == .active {
+                Task {
+                    await store.load()
+                    announceOccasion()
+                }
+            }
         }
     }
 
@@ -149,8 +161,14 @@ struct HomeView: View {
         // .id: every request is a fresh editor. Without it SwiftUI kept the last one's state,
         // so an unsaved draft came back (on its last step) the next time you tapped +.
         #if os(macOS)
-        MacEditorView(store: store, request: request, finish: finish)
-            .id(request.id)
+        Group {
+            if request.trackerID == nil {
+                MacCreateView(store: store, request: request, finish: finish)
+            } else {
+                MacEditorView(store: store, request: request, finish: finish)
+            }
+        }
+        .id(request.id)
         #else
         EditorView(store: store, request: request, finish: finish)
             .id(request.id)
@@ -189,6 +207,7 @@ struct HomeView: View {
             Button { Task { await store.duplicate(tracker) } } label: {
                 Label("Duplicate", systemImage: "plus.square.on.square")
             }
+            ShareCardButton(content: content, size: size)
             Divider()
             Button(role: .destructive) { deleting = tracker } label: {
                 Label("Delete", systemImage: "trash")
@@ -237,7 +256,31 @@ struct HomeView: View {
         sheet = nil
     }
 
+    /// Joe says the holidays (or the next occasion) have started: once per season. Never on a first
+    /// open: only after the intro, once there's a widget to be dressed up, and not over the editor.
+    private func announceOccasion() {
+        guard seenIntro, !store.trackers.isEmpty, editor == nil, guide == nil, sheet == nil,
+              SeasonalThemes.isOn, let occasion = SeasonalThemes.occasion() else { return }
+        let key = OccasionAnnouncement.seenKey(occasion)
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        sheet = .occasion
+    }
+
+    private func openSettingsNext() {
+        #if os(macOS)
+        router.section = .settings
+        #else
+        nextSheet = .settings
+        #endif
+    }
+
     private func showNextEditor() {
+        if let next = nextSheet {
+            nextSheet = nil
+            sheet = next
+            return
+        }
         editor = nextEditor
         nextEditor = nil
     }
@@ -279,6 +322,13 @@ struct HomeView: View {
         if arguments.contains("--guide") { guide = GuideRequest(id: "debug") }
         if arguments.contains("--cats") { sheet = .cats }
         if arguments.contains("--library") { sheet = .library }
+        if arguments.contains("--render-share"), let first = store.trackers.first {
+            // Writes the first tracker's share picture to tmp/share.png, to check it.
+            let content = store.content(for: first, size: .small)
+            if let data = CardShare.png(content, size: .small) {
+                try? data.write(to: FileManager.default.temporaryDirectory.appending(path: "share.png"))
+            }
+        }
         if arguments.contains("--settings") {
             #if os(macOS)
             router.section = .settings
