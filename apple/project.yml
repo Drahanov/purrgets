@@ -13,8 +13,8 @@ settings:
     DEVELOPMENT_TEAM: P32V7GWGCS
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "3"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     # The Kotlin framework built by Gradle (see the "Build Kotlin" phase).
     FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../sharedLogic/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)

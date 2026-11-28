@@ -9,7 +9,7 @@ final class TrackerStoreTests: XCTestCase {
         let store = TestEnvironment.makeStore { reloads += 1 }
         await store.load()
         XCTAssertTrue(store.trackers.isEmpty)
-        XCTAssertEqual(store.templates.count, 8)
+        XCTAssertEqual(store.templates.count, 33)
 
         var draft = EditorDraft(kind: .countdown)
         draft.title = "Holiday"
