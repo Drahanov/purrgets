@@ -68,39 +68,25 @@ struct ShareTip: View {
     }
 }
 
-/// While the tip is up, the first card shows what "hold" means: a slow press, now and then.
-struct HoldDemo: ViewModifier {
-    var active: Bool
-
-    func body(content: Content) -> some View {
-        if active {
-            content.keyframeAnimator(initialValue: 1.0, repeating: true) { view, scale in
-                view.scaleEffect(scale)
-            } keyframes: { _ in
-                CubicKeyframe(1, duration: 1.4)
-                CubicKeyframe(0.94, duration: 0.35)
-                CubicKeyframe(0.94, duration: 0.5)
-                SpringKeyframe(1, duration: 0.5, spring: .bouncy)
-            }
-        } else {
-            content
-        }
-    }
-}
-
 /// On a big day (100 days to go, a year since…) the card gets this button: the day, and share it.
 struct BigDayBadge: View {
     var title: String
     var content: WidgetContent
     var size: CardSize
+    /// Tapped: the badge has done its job for today.
+    var used: () -> Void
 
     var body: some View {
         #if os(iOS)
-        Button { CardShare.present(content, size: size) } label: { label }
+        Button {
+            CardShare.present(content, size: size)
+            used()
+        } label: { label }
             .buttonStyle(SquishStyle(scale: 0.9))
         #else
         ShareLink(item: CardPicture(content: content, size: size), preview: SharePreview(content.title)) { label }
             .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture().onEnded(used))
         #endif
     }
 

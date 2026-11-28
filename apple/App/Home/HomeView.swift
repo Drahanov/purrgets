@@ -30,6 +30,8 @@ struct HomeView: View {
     /// Joe's "hold a card to share it" tip has been shown (it's shown once).
     @AppStorage("seenShareTip") private var seenShareTip = false
     @State private var shareTip = false
+    /// Big-day badges already tapped ("trackerID|2026-11-29"): each goes away once used.
+    @AppStorage("usedBigDays") private var usedBigDays = ""
     #if DEBUG
     @State private var debugBigDay = false
     #endif
@@ -228,7 +230,6 @@ struct HomeView: View {
             LiveCard(content: content, size: size, index: index)
         }
         .buttonStyle(SquishStyle(scale: 0.96))
-        .modifier(HoldDemo(active: shareTip && index == 0))
         .hoverLift()
         .zoomSource(tracker.id, in: zoom)
         .contextMenu {
@@ -247,9 +248,10 @@ struct HomeView: View {
         // Outside the card's clip and its long-press preview, half over the bottom edge.
         .overlay(alignment: .bottom) {
             // A big day: the card offers to share it, for that day only.
-            if let day = bigDay(content, index: index) {
-                BigDayBadge(title: day, content: content, size: size)
+            if let day = bigDay(content, index: index), !usedBigDays.contains(bigDayKey(tracker)) {
+                BigDayBadge(title: day, content: content, size: size) { useBigDay(tracker) }
                     .offset(y: 13)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
         .cardSpan(size)
@@ -262,6 +264,19 @@ struct HomeView: View {
         if debugBigDay, index == 0 { return content.bigDay ?? "100 days to go" }
         #endif
         return content.bigDay
+    }
+
+    private func bigDayKey(_ tracker: Tracker) -> String {
+        "\(tracker.id)|\(Date.now.formatted(.iso8601.year().month().day()))"
+    }
+
+    /// Hides that card's badge for the rest of the day (keeps only today's keys).
+    private func useBigDay(_ tracker: Tracker) {
+        let today = Date.now.formatted(.iso8601.year().month().day())
+        let kept = usedBigDays.split(separator: ",").filter { $0.hasSuffix(today) }.map(String.init)
+        withAnimation(Motion.snappy.delay(0.5)) {
+            usedBigDays = (kept + [bigDayKey(tracker)]).joined(separator: ",")
+        }
     }
 
     /// Joe's share tip, once: on a later open than the one where the first widget was made
@@ -417,7 +432,7 @@ struct HomeView: View {
         }
         if arguments.contains("--menu") { menuOpen = true }
         if arguments.contains("--share-tip") { seenShareTip = false }
-        if arguments.contains("--big-day") { debugBigDay = true }
+        if arguments.contains("--big-day") { debugBigDay = true; usedBigDays = "" }
         if arguments.contains("--intro") { seenIntro = false }
         if arguments.contains("--cat-show-off") { CatShow.isOn = false; WidgetCenter.shared.reloadAllTimelines() }
         if arguments.contains("--cat-show-on") { CatShow.isOn = true; WidgetCenter.shared.reloadAllTimelines() }
